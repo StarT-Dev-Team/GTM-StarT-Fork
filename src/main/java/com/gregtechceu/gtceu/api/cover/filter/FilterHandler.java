@@ -17,6 +17,7 @@ import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 import lombok.Getter;
@@ -30,6 +31,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class FilterHandler<T, F extends Filter<T, F>> implements IManaged {
+
+    private static final String REBUILD_MESSAGE = "gtceu:filter_rebuild";
 
     private final IManaged container;
 
@@ -67,12 +70,24 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IManag
     }
 
     public UIElement createFilterConfigUI() {
-        this.filterGroup = new UIElement();
+        var group = new UIElement();
+        this.filterGroup = group;
+        group.onMessage(REBUILD_MESSAGE, tag -> {
+            if (this.filterGroup != group) return;
+            this.filterItem = ItemStack.of(tag.getCompound("item"));
+            if (this.filter != null) {
+                var oldFilter = this.filter;
+                this.filter = null;
+                this.onFilterRemoved.accept(oldFilter);
+            }
+            loadFilterFromItem();
+            rebuildFilterGroup();
+        });
         if (!this.filterItem.isEmpty()) {
-            this.filterGroup.addChild(getFilter().openConfigurator());
+            group.addChild(getFilter().openConfigurator());
         }
 
-        return this.filterGroup;
+        return group;
     }
 
     public boolean isFilterPresent() {
@@ -196,6 +211,16 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IManag
     }
 
     private void updateFilterGroupUI() {
+        if (this.filterGroup == null || GTCEu.isClientThread())
+            return;
+
+        rebuildFilterGroup();
+        var tag = new CompoundTag();
+        tag.put("item", this.filterItem.save(new CompoundTag()));
+        this.filterGroup.sendMessage(REBUILD_MESSAGE, tag);
+    }
+
+    private void rebuildFilterGroup() {
         if (this.filterGroup == null)
             return;
 

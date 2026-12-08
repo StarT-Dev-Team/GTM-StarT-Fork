@@ -77,6 +77,7 @@ public class PhantomItemSlot extends ItemSlot {
     @Override
     protected void onMouseDown(UIEvent event) {
         super.onMouseDown(event);
+        event.hasHandler = true;
         if (!isActiveInHierarchy()) return;
         var modularUI = getModularUI();
         if (modularUI == null) return;

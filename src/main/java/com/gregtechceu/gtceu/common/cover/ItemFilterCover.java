@@ -95,7 +95,7 @@ public class ItemFilterCover extends CoverBehavior implements IUICover {
 
     @Override
     public UIElement createUIWidget() {
-        var body = new UIElement().layout(layout -> layout.minWidth(168).flexDirection(FlexDirection.ROW).gapAll(8));
+        var body = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(8));
         var selectors = new UIElement().layout(layout -> layout.gapAll(2));
         selectors.addChild(new EnumSelector<>(FilterMode.VALUES, () -> filterMode, this::setFilterMode)
                 .layout(layout -> layout.width(18).height(18)));

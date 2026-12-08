@@ -12,7 +12,6 @@ import com.gregtechceu.gtceu.common.cover.data.FilterMode;
 import com.gregtechceu.gtceu.common.cover.data.ManualIOMode;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
@@ -85,9 +84,8 @@ public class FluidFilterCover extends CoverBehavior implements IUICover {
 
     @Override
     public UIElement createUIWidget() {
-        var group = new UIElement().layout(layout -> layout.minWidth(168).paddingAll(4).gapAll(3)
+        var group = new UIElement().layout(layout -> layout.paddingAll(4).gapAll(3)
                 .alignItems(AlignItems.CENTER));
-        group.addChild(new Label().setText(Component.translatable(attachItem.getDescriptionId())));
 
         var body = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(8));
         var selectors = new UIElement().layout(layout -> layout.gapAll(2));

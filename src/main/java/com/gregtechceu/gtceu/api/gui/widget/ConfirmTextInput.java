@@ -38,8 +38,11 @@ public class ConfirmTextInput extends UIElement {
 
         var confirm = new Button().noText();
         confirm.layout(layout -> layout.aspectRatio(1).heightPercent(100));
-        confirm.buttonStyle(style -> style.baseTexture(IGuiTexture.group(GuiTextures.VANILLA_BUTTON,
-                GuiTextures.BUTTON_CHECK)));
+        confirm.buttonStyle(style -> {
+            var texture = IGuiTexture.group(GuiTextures.VANILLA_BUTTON, GuiTextures.BUTTON_CHECK);
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         confirm.setOnServerClick(event -> {
             if (this.returnValidator != null) {
                 inputText = this.returnValidator.apply(inputText);

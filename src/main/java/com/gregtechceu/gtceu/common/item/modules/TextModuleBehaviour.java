@@ -94,7 +94,11 @@ public class TextModuleBehaviour implements IMonitorModuleItem, IAddInformation 
 
         var saveButton = new Button().noText();
         saveButton.layout(layout -> layout.width(20).height(20));
-        saveButton.buttonStyle(style -> style.baseTexture(GuiTextures.BUTTON_CHECK));
+        saveButton.buttonStyle(style -> {
+            var texture = GuiTextures.BUTTON_CHECK;
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         saveButton.setOnClick(event -> {
             ListTag listTag = new ListTag();
             for (var line : editor.getValue()) {

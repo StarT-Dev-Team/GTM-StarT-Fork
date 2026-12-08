@@ -23,7 +23,6 @@ import com.gregtechceu.gtceu.common.cover.data.ManualIOMode;
 import com.gregtechceu.gtceu.utils.GTTransferUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
@@ -290,7 +289,6 @@ public class PumpCover extends CoverBehavior implements IIOCover, IUICover, ICon
     @Override
     public UIElement createUIWidget() {
         var group = new UIElement().layout(layout -> layout.minWidth(176).paddingAll(5).gapAll(3));
-        group.addChild(new Label().setText(Component.translatable(getUITitle(), GTValues.VN[tier])));
 
         var rateRow = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(2)
                 .alignItems(AlignItems.CENTER));

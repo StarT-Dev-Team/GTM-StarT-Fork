@@ -1478,12 +1478,12 @@ public class LangHandler {
         provider.add("gtceu.gui.cover_setting.title", "Cover Settings");
         provider.add("gtceu.gui.output_setting.title", "Output Settings");
         provider.add("gtceu.gui.circuit.title", "Circuit Settings");
-        multiLang(provider, "gtceu.gui.output_setting.tooltips", "left-click to tune the item auto output",
-                "right-click to tune the fluid auto output.");
+        multiLang(provider, "gtceu.gui.output_setting.tooltips", "Left-click to tune the item auto output",
+                "Right-click to tune the fluid auto output.");
         provider.add("gtceu.gui.item_auto_output.allow_input.enabled",
-                "allow items input from the output side");
+                "Allow items input from the output side");
         provider.add("gtceu.gui.item_auto_output.allow_input.disabled",
-                "disable items input from the output side");
+                "Disable items input from the output side");
         provider.add("gtceu.gui.item_auto_output.enabled", "Item Auto Output: §aEnabled");
         provider.add("gtceu.gui.item_auto_output.disabled", "Item Auto Output: §cDisabled");
         multilineLang(provider, "gtceu.gui.item_auto_output.unselected",
@@ -1498,9 +1498,9 @@ public class LangHandler {
                         §7Click to move the output to the currently selected side.
                         """);
         provider.add("gtceu.gui.fluid_auto_output.allow_input.enabled",
-                "allow fluids input from the output side");
+                "Allow fluids input from the output side");
         provider.add("gtceu.gui.fluid_auto_output.allow_input.disabled",
-                "disable fluids input from the output side");
+                "Disable fluids input from the output side");
         provider.add("gtceu.gui.fluid_auto_output.enabled", "Fluid Auto Output: §aEnabled");
         provider.add("gtceu.gui.fluid_auto_output.disabled", "Fluid Auto Output: §cDisabled");
         multilineLang(provider, "gtceu.gui.fluid_auto_output.unselected",

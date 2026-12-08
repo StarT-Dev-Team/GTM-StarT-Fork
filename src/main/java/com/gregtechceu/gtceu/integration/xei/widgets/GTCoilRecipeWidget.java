@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.data.lang.LangHandler;
 import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -42,7 +43,7 @@ public abstract class GTCoilRecipeWidget extends GTRecipeWidget {
                 coilButton = new Button().noText();
                 coilButton.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(getCoilXOffset())
                         .top(getVoltageTextY() - 6).width(16).height(16).paddingAll(0));
-                coilButton.setOnClick(event -> setRecipeCoil(event.button));
+                coilButton.addEventListener(UIEvents.MOUSE_DOWN, event -> setRecipeCoil(event.button));
 
                 addChild(coilButton);
                 updateOC(false);

@@ -12,7 +12,6 @@ import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
@@ -74,7 +73,6 @@ public class StorageCover extends CoverBehavior implements IUICover {
     @Override
     public UIElement createUIWidget() {
         var group = new UIElement().layout(layout -> layout.minWidth(126).paddingAll(5).gapAll(3));
-        group.addChild(new Label().setText(Component.translatable(getUITitle())));
         group.addChild(createSlots());
         return group;
     }

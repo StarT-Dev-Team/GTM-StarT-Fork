@@ -294,7 +294,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             var titleGroup = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(3)
                     .alignItems(AlignItems.CENTER));
             titleGroup.addChild(createToggleButton());
-            titleGroup.addChild(new Label().setText(Component.translatable(cover.getUITitle())));
 
             mainGroup.layout(layout -> layout.gapAll(3));
             channelsGroup.layout(layout -> layout.width(TOTAL_WIDTH).height(110));

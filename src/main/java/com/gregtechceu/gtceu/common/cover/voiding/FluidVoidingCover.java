@@ -11,7 +11,6 @@ import com.gregtechceu.gtceu.utils.GTMath;
 
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -94,7 +93,6 @@ public class FluidVoidingCover extends PumpCover {
     @Override
     public UIElement createUIWidget() {
         var group = new UIElement().layout(layout -> layout.minWidth(176).paddingAll(5).gapAll(3));
-        group.addChild(new Label().setText(Component.translatable(getUITitle())));
 
         var top = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(3)
                 .alignItems(AlignItems.CENTER));

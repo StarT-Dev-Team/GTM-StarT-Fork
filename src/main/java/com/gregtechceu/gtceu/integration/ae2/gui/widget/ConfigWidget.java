@@ -124,7 +124,11 @@ public class ConfigWidget extends UIElement {
         var button = new Button();
         button.noText();
         button.layout(layout -> layout.width(PAGER_BUTTON_SIZE).height(PAGER_BUTTON_SIZE).paddingAll(0));
-        button.buttonStyle(style -> style.baseTexture(IGuiTexture.group(GuiTextures.BUTTON, icon)));
+        button.buttonStyle(style -> {
+            var texture = IGuiTexture.group(GuiTextures.BUTTON, icon);
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         button.setOnClick(event -> showPage(this.currentPage + direction));
         return button;
     }

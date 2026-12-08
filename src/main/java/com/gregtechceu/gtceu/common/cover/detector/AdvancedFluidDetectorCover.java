@@ -146,7 +146,6 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements IU
     @Override
     public UIElement createUIWidget() {
         var group = new UIElement().layout(layout -> layout.minWidth(176).paddingAll(5).gapAll(3));
-        group.addChild(new Label().setText(Component.translatable("cover.advanced_fluid_detector.label")));
 
         var toggles = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(3));
         toggles.addChild(new ToggleButton(GuiTextures.INVERT_REDSTONE_BUTTON, this::isInverted, this::setInverted)

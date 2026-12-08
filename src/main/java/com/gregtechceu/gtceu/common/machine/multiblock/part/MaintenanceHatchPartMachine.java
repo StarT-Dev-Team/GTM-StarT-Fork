@@ -380,7 +380,11 @@ public class MaintenanceHatchPartMachine extends TieredPartMachine
         var fixButton = new Button();
         fixButton.noText();
         fixButton.layout(layout -> layout.width(18).height(18));
-        fixButton.buttonStyle(style -> style.baseTexture(GuiTextures.MAINTENANCE_BUTTON));
+        fixButton.buttonStyle(style -> {
+            var texture = GuiTextures.MAINTENANCE_BUTTON;
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         fixButton.style(style -> style.tooltips(
                 Component.translatable("gtceu.machine.maintenance_hatch_tool_slot.tooltip")));
         fixButton.setOnServerClick(event -> {

@@ -152,8 +152,12 @@ public class GhostCircuitSlot extends ItemSlot {
     private Button circuitButton(int index) {
         var button = new Button().noText();
         button.layout(layout -> layout.width(18).height(18));
-        button.buttonStyle(style -> style.baseTexture(IGuiTexture.group(GuiTextures.SLOT,
-                new ItemStackTexture(IntCircuitBehaviour.stack(index)).scale(16f / 18))));
+        button.buttonStyle(style -> {
+            var texture = IGuiTexture.group(GuiTextures.SLOT,
+                    new ItemStackTexture(IntCircuitBehaviour.stack(index)).scale(16f / 18));
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         button.setOnServerClick(event -> {
             var stack = circuitInventory.getStackInSlot(0).copy();
             if (IntCircuitBehaviour.isIntegratedCircuit(stack)) {

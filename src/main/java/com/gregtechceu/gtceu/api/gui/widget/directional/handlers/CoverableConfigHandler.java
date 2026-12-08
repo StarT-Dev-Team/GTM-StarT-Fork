@@ -27,6 +27,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import dev.vfyjxf.taffy.style.AlignContent;
+import dev.vfyjxf.taffy.style.AlignItems;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import org.jetbrains.annotations.Nullable;
 
@@ -197,7 +199,8 @@ public class CoverableConfigHandler implements IDirectionalConfigHandler {
 
             @Override
             public UIElement createConfigurator() {
-                var group = new UIElement().layout(layout -> layout.minWidth(120).minHeight(80));
+                var group = new UIElement().layout(layout -> layout.minWidth(120).minHeight(80)
+                        .alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER));
 
                 if (side == null || !(coverable.getCoverAtSide(side) instanceof IUICover iuiCover))
                     return group;

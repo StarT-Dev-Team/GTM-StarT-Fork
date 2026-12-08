@@ -20,6 +20,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 
 import net.minecraft.client.Minecraft;
@@ -266,7 +267,7 @@ public class GTOreByProductWidget extends UIElement {
                 .pressedTexture(IGuiTexture.EMPTY));
         var textWidth = Minecraft.getInstance().font.width(tierText);
         voltageButton.layout(layout -> layout.width(textWidth + 4).height(10).paddingAll(0));
-        voltageButton.setOnClick(event -> cycleTier(event.button));
+        voltageButton.addEventListener(UIEvents.MOUSE_DOWN, event -> cycleTier(event.button));
         voltageButton.style(style -> style.tooltips(LangHandler.getMultiLang("gtceu.oc.tooltip",
                 GTValues.VNF[MIN_OC_TIER]).toArray(Component[]::new)));
         group.addChild(place(voltageButton, GTRecipeWidget.getVoltageXOffset(tier, 176), 166 - 10));

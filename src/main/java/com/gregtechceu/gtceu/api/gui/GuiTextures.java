@@ -3,6 +3,7 @@ package com.gregtechceu.gtceu.api.gui;
 import com.lowdragmc.lowdraglib2.editor.resource.BuiltinPath;
 import com.lowdragmc.lowdraglib2.editor.resource.BuiltinResourceProvider;
 import com.lowdragmc.lowdraglib2.editor.resource.ResourceInstance;
+import com.lowdragmc.lowdraglib2.gui.texture.ColorRectTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.UIResourceTexture;
@@ -601,6 +602,10 @@ public class GuiTextures {
             .setBorder(2);
     public static final SpriteTexture BUTTON_PRESSED = SpriteTexture.of(GTM_STYLES_RL).setSprite(32, 0, 16, 16)
             .setBorder(2);
+
+    public static IGuiTexture highlighted(IGuiTexture texture) {
+        return IGuiTexture.group(texture, new ColorRectTexture(0x40FFFFFF));
+    }
 
     public static void init(ResourceInstance<IGuiTexture> instance) {
         var provider = new BuiltinResourceProvider<>("gtm", instance);

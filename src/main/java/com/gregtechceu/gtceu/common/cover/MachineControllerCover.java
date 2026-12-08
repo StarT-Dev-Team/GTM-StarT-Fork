@@ -210,8 +210,6 @@ public class MachineControllerCover extends CoverBehavior implements IUICover {
         }
         var group = new UIElement().layout(layout -> layout.minWidth(176).paddingAll(5).gapAll(3));
 
-        group.addChild(new Label().setText(Component.translatable("cover.machine_controller.title")));
-
         var strengthRow = new UIElement().layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(3));
         var strength = new IntInput(this::getMinRedstoneStrength, this::setMinRedstoneStrength);
         strength.setMin(1);

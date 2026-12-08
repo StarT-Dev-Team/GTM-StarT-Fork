@@ -67,7 +67,11 @@ public class AETextInputButtonWidget extends UIElement {
 
     private void applyInputting(boolean inputting) {
         textField.setDisplay(inputting);
-        toggle.buttonStyle(style -> style.baseTexture(GuiTextures.VANILLA_BUTTON));
+        toggle.buttonStyle(style -> {
+            var texture = GuiTextures.VANILLA_BUTTON;
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         toggle.text.setText(inputting ? "✔" : "✎", false);
     }
 }

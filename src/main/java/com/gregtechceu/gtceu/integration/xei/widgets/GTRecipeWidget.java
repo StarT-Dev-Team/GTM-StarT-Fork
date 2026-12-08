@@ -29,6 +29,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -304,7 +305,7 @@ public class GTRecipeWidget extends UIElement {
             var finalY = voltageY;
             button.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(voltageX).top(finalY)
                     .width(textWidth + 4).height(10).paddingAll(0));
-            button.setOnClick(event -> setRecipeOC(event.button, event.isShiftDown()));
+            button.addEventListener(UIEvents.MOUSE_DOWN, event -> setRecipeOC(event.button, event.isShiftDown()));
             button.style(style -> style.tooltips(LangHandler.getMultiLang("gtceu.oc.tooltip", GTValues.VNF[minTier])
                     .toArray(Component[]::new)));
             addChild(this.voltageTextWidget = button);
@@ -391,7 +392,11 @@ public class GTRecipeWidget extends UIElement {
         int y = widgetHeight - 30;
         var button = new Button();
         button.noText();
-        button.buttonStyle(style -> style.baseTexture(IGuiTexture.group(GuiTextures.BUTTON, new TextTexture("ID"))));
+        button.buttonStyle(style -> {
+            var texture = IGuiTexture.group(GuiTextures.BUTTON, new TextTexture("ID"));
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
         button.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(x).top(y).width(15).height(15));
         button.setOnClick(event -> Minecraft.getInstance().keyboardHandler
                 .setClipboard(event.isShiftDown() ? getSizeInfo() : recipe.id.toString()));
