@@ -163,7 +163,7 @@ public interface IMultiController extends IMachineFeature, IInteractedMachine {
      * @return Whether batching is enabled on this multiblock
      */
     default boolean isBatchEnabled() {
-        return false;
+        return ConfigHolder.INSTANCE.machines.batchDefaultOn;
     }
 
     default void setBatchEnabled(boolean batch) {}

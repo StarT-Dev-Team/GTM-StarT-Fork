@@ -491,6 +491,9 @@ public class ConfigHolder {
         @Configurable.Comment({ "Whether to play machine sounds while machines are active.", "Default: true" })
         public boolean machineSounds = true;
         @Configurable
+        @Configurable.Comment({ "Whether batch mode should be enabled by default.", "Default: true" })
+        public boolean batchDefaultOn = true;
+        @Configurable
         @Configurable.Comment({ "Duration in ticks that batching will try to reach.", "Default: 100" })
         public int batchDuration = 100;
         @Configurable

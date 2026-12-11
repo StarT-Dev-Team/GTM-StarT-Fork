@@ -17,6 +17,7 @@ import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
 import com.gregtechceu.gtceu.api.misc.EnergyContainerList;
 import com.gregtechceu.gtceu.api.recipe.ParallelType;
 import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
+import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import com.lowdragmc.lowdraglib.gui.modular.ModularUI;
@@ -49,7 +50,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     protected int tier;
     @Persisted
     @Getter
-    protected boolean batchEnabled;
+    protected boolean batchEnabled = ConfigHolder.INSTANCE.machines.batchDefaultOn;
 
     public WorkableElectricMultiblockMachine(IMachineBlockEntity holder, Object... args) {
         super(holder, args);
