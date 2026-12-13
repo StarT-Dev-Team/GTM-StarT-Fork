@@ -71,13 +71,17 @@ public class DimensionCondition extends RecipeCondition<DimensionCondition> {
         return false;
     }
 
+    public DimensionMarker getDimensionMarker() {
+        return GTRegistries.DIMENSION_MARKERS.getOrDefault(this.dimension.location(),
+                new DimensionMarker(DimensionMarker.MAX_TIER, () -> Blocks.BARRIER, this.dimension.toString()));
+    }
+
     @Override
     public UIElement createCustomXeiWidget(@NotNull GTRecipeWidget widget, @NotNull GTRecipe recipe) {
         var xOffset = recipe.recipeType.getRecipeUI().getJEISize().width - widget.getXOffset() - 44;
         var yOffset = recipe.recipeType.getRecipeUI().getJEISize().height - 32;
 
-        DimensionMarker dimMarker = GTRegistries.DIMENSION_MARKERS.getOrDefault(this.dimension.location(),
-                new DimensionMarker(DimensionMarker.MAX_TIER, () -> Blocks.BARRIER, this.dimension.toString()));
+        DimensionMarker dimMarker = getDimensionMarker();
         ItemStack icon = dimMarker.getIcon();
         var dimSlot = new ItemSlot().setItem(icon).xeiRecipeIngredient(IngredientIO.INPUT);
         dimSlot.layout(l -> l.positionType(TaffyPosition.ABSOLUTE).left(xOffset).top(yOffset));

@@ -449,7 +449,9 @@ public class FluidRecipeCapability extends RecipeCapability<FluidIngredient> {
                 if (content != null) {
                     FluidIngredient ingredient = FluidRecipeCapability.CAP.of(content.content);
                     int amount = ingredient instanceof IntProviderFluidIngredient ? 1 : ingredient.getAmount();
-                    Supplier<Stream<FluidStack>> candidates = () -> Arrays.stream(ingredient.getStacks());
+                    FluidIngredient shown = (ingredient instanceof IntProviderFluidIngredient ranged) ?
+                            ranged.getInner() : ingredient;
+                    Supplier<Stream<FluidStack>> candidates = () -> Arrays.stream(shown.getStacks());
                     tank.xeiRecipeIngredient(ingredientIO, candidates);
                     tank.xeiRecipeSlot(ingredientIO, chance, amount, candidates);
                 } else {

@@ -572,7 +572,10 @@ public class ItemRecipeCapability extends RecipeCapability<Ingredient> {
             if (content != null) {
                 Ingredient ingredient = this.of(content.content);
                 int amount = ingredient instanceof SizedIngredient sized ? sized.getAmount() : 1;
-                Supplier<Stream<ItemStack>> candidates = () -> Arrays.stream(ingredient.getItems());
+                Ingredient shown = (ingredient instanceof IntProviderIngredient ||
+                        ingredient instanceof SizedIngredient s && s.getInner() instanceof IntProviderIngredient) ?
+                                SizedIngredient.getInner(ingredient) : ingredient;
+                Supplier<Stream<ItemStack>> candidates = () -> Arrays.stream(shown.getItems());
                 slot.xeiRecipeIngredient(ingredientIO, candidates);
                 slot.xeiRecipeSlot(ingredientIO, chance, amount, candidates);
             } else {
