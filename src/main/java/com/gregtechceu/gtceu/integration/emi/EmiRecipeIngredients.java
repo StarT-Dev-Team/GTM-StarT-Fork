@@ -4,8 +4,11 @@ import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidEntryList;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemEntryList;
+
+import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -55,11 +58,51 @@ public record EmiRecipeIngredients(List<EmiIngredient> inputs, List<EmiIngredien
                 ingredient.getStacks();
     }
 
-    public static class Builder {
+    public static class Builder implements XeiIngredientCollector {
 
         private final List<EmiIngredient> inputs = new ArrayList<>();
         private final List<EmiIngredient> catalysts = new ArrayList<>();
         private final List<EmiStack> outputs = new ArrayList<>();
+
+        private void add(IngredientIO io, EmiIngredient ingredient) {
+            switch (io) {
+                case INPUT -> input(ingredient);
+                case CATALYST -> catalyst(ingredient);
+                case OUTPUT -> {
+                    var stacks = ingredient.getEmiStacks();
+                    if (!stacks.isEmpty()) output(stacks.get(0));
+                }
+                default -> {}
+            }
+        }
+
+        @Override
+        public void item(IngredientIO io, Ingredient ingredient) {
+            if (io == IngredientIO.OUTPUT) output(ingredient);
+            else add(io, of(ingredient));
+        }
+
+        @Override
+        public void fluid(IngredientIO io, FluidIngredient ingredient) {
+            if (io == IngredientIO.OUTPUT) output(ingredient);
+            else add(io, of(ingredient));
+        }
+
+        @Override
+        public void itemStacks(IngredientIO io, Collection<ItemStack> stacks) {
+            add(io, EmiIngredient.of(stacks.stream()
+                    .filter(stack -> !stack.isEmpty())
+                    .map(EmiStack::of)
+                    .toList()));
+        }
+
+        @Override
+        public void fluidStacks(IngredientIO io, Collection<FluidStack> stacks) {
+            add(io, EmiIngredient.of(stacks.stream()
+                    .filter(stack -> !stack.isEmpty())
+                    .map(stack -> EmiStack.of(stack.getFluid(), stack.getTag(), stack.getAmount()))
+                    .toList()));
+        }
 
         public Builder input(EmiIngredient ingredient) {
             if (!ingredient.isEmpty()) inputs.add(ingredient);
@@ -114,10 +157,7 @@ public record EmiRecipeIngredients(List<EmiIngredient> inputs, List<EmiIngredien
             for (ItemEntryList entry : entries) {
                 if (entry == null) continue;
 
-                input(EmiIngredient.of(entry.getStacks().stream()
-                        .filter(stack -> !stack.isEmpty())
-                        .map(EmiStack::of)
-                        .toList()));
+                itemStacks(IngredientIO.INPUT, entry.getStacks());
             }
 
             return this;
@@ -125,10 +165,7 @@ public record EmiRecipeIngredients(List<EmiIngredient> inputs, List<EmiIngredien
 
         public Builder fluidInputs(Collection<FluidEntryList> entries) {
             for (FluidEntryList entry : entries) {
-                input(EmiIngredient.of(entry.getStacks().stream()
-                        .filter(stack -> !stack.isEmpty())
-                        .map(stack -> EmiStack.of(stack.getFluid(), stack.getTag(), stack.getAmount()))
-                        .toList()));
+                fluidStacks(IngredientIO.INPUT, entry.getStacks());
             }
 
             return this;

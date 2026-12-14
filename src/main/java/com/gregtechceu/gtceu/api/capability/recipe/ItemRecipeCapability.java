@@ -28,6 +28,7 @@ import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.core.mixins.IngredientAccessor;
 import com.gregtechceu.gtceu.core.mixins.TagValueAccessor;
 import com.gregtechceu.gtceu.core.mixins.forge.IntersectionIngredientAccessor;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemEntryList;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemStackList;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemTagList;
@@ -378,6 +379,18 @@ public class ItemRecipeCapability extends RecipeCapability<Ingredient> {
             }
         });
         return inv;
+    }
+
+    @Override
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe,
+                                      @NotNull List<Content> contents, @NotNull IO io) {
+        for (Content content : contents) {
+            var ingredient = of(content.content);
+            var ingredientIO = (io == IO.OUT) ? IngredientIO.OUTPUT :
+                    (content.chance == 0 || ingredient instanceof IntCircuitIngredient) ? IngredientIO.CATALYST :
+                            IngredientIO.INPUT;
+            collector.item(ingredientIO, ingredient);
+        }
     }
 
     @Override

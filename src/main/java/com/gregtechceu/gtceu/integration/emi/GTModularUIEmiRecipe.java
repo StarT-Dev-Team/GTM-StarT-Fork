@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.integration.emi;
 
+import com.gregtechceu.gtceu.api.GTValues;
+
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
@@ -10,6 +12,7 @@ import com.lowdragmc.lowdraglib2.integration.xei.emi.handler.EMIRecipeWidgetHand
 
 import net.minecraft.client.gui.GuiGraphics;
 
+import com.google.common.base.Ticker;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
@@ -29,6 +32,13 @@ public abstract class GTModularUIEmiRecipe implements EmiRecipe {
     private static final LoadingCache<GTModularUIEmiRecipe, ModularUI> UI_CACHE = CacheBuilder.newBuilder()
             .concurrencyLevel(1)
             .expireAfterAccess(10, TimeUnit.SECONDS)
+            .ticker(new Ticker() {
+
+                @Override
+                public long read() {
+                    return TimeUnit.SECONDS.toNanos(GTValues.CLIENT_TIME) / 20;
+                }
+            })
             .maximumSize(64)
             .<GTModularUIEmiRecipe, ModularUI>removalListener(notification -> {
                 var modularUI = notification.getValue();

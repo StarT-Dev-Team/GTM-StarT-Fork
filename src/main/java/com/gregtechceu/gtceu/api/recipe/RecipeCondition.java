@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.gui.texture.UVSpriteTexture;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.condition.RecipeConditionType;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
@@ -92,6 +93,13 @@ public abstract class RecipeCondition<T extends RecipeCondition<T>> {
     public UIElement createCustomXeiWidget(@NotNull GTRecipeWidget wrapper, @NotNull GTRecipe recipe) {
         return null;
     }
+
+    /**
+     * Add the ingredients from {@link #createCustomXeiWidget} which the recipe can be looked up by.
+     *
+     * @see XeiIngredientCollector
+     */
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe) {}
 
     @NotNull
     public final JsonObject serialize() {

@@ -18,6 +18,7 @@ import com.gregtechceu.gtceu.api.recipe.ui.GTRecipeTypeUI;
 import com.gregtechceu.gtceu.client.TooltipsHandler;
 import com.gregtechceu.gtceu.common.valueprovider.*;
 import com.gregtechceu.gtceu.common.valueprovider.StatisticalInt;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidEntryList;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidStackList;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidTagList;
@@ -351,6 +352,17 @@ public class FluidRecipeCapability extends RecipeCapability<FluidIngredient> {
             }
         });
         return inv;
+    }
+
+    @Override
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe,
+                                      @NotNull List<Content> contents, @NotNull IO io) {
+        for (Content content : contents) {
+            var ingredient = of(content.content);
+            var ingredientIO = (io == IO.OUT) ? IngredientIO.OUTPUT :
+                    (content.chance == 0) ? IngredientIO.CATALYST : IngredientIO.INPUT;
+            collector.fluid(ingredientIO, ingredient);
+        }
     }
 
     @Override

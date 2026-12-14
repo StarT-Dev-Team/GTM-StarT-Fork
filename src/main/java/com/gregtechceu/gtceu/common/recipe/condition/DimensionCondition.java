@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.api.recipe.condition.RecipeConditionType;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.common.data.GTRecipeConditions;
 import com.gregtechceu.gtceu.config.ConfigHolder;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
@@ -29,6 +30,8 @@ import dev.vfyjxf.taffy.style.TaffyPosition;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
 
 @NoArgsConstructor
 public class DimensionCondition extends RecipeCondition<DimensionCondition> {
@@ -92,6 +95,11 @@ public class DimensionCondition extends RecipeCondition<DimensionCondition> {
                             .scale(0.75f).transform(-3.0f, 5.0f)));
         }
         return dimSlot;
+    }
+
+    @Override
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe) {
+        collector.itemStacks(IngredientIO.INPUT, List.of(getDimensionMarker().getIcon()));
     }
 
     @Override
