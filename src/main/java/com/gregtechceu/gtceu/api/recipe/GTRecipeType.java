@@ -11,6 +11,7 @@ import com.gregtechceu.gtceu.api.recipe.ui.LayeredRecipeUIHelper;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTCoilRecipeWidget;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
@@ -102,6 +103,13 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     private int minRecipeConditions = 0;
     @Getter
     private boolean layered;
+    /**
+     * Needed for slots added by {@link #setUiBuilder} or {@link #setWidgetFactory}.
+     */
+    @Getter
+    @Setter
+    @Nullable
+    private BiConsumer<GTRecipe, XeiIngredientCollector> xeiIngredients;
 
     public GTRecipeType(ResourceLocation registryName, String group, RecipeType<?>... proxyRecipes) {
         this.registryName = registryName;

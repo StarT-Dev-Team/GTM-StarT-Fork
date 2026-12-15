@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.api.recipe.ui.GTRecipeTypeUI;
 import com.gregtechceu.gtceu.api.registry.registrate.BuilderBase;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
@@ -47,6 +48,8 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
     private Supplier<ItemStack> iconSupplier;
     @Nullable
     protected BiConsumer<GTRecipe, UIElement> uiBuilder;
+    @Nullable
+    protected BiConsumer<GTRecipe, XeiIngredientCollector> xeiIngredients;
     private boolean layered;
 
     public GTRecipeTypeBuilder(ResourceLocation i) {
@@ -159,6 +162,15 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         return this;
     }
 
+    /**
+     * Set the ingredients the recipes can be looked up by, in addition to their contents and conditions.
+     * Needed for slots added by {@link #setUiBuilder}.
+     */
+    public GTRecipeTypeBuilder setXeiIngredients(BiConsumer<GTRecipe, XeiIngredientCollector> xeiIngredients) {
+        this.xeiIngredients = xeiIngredients;
+        return this;
+    }
+
     public GTRecipeTypeBuilder setLayered() {
         this.layered = true;
         return this;
@@ -181,6 +193,7 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         type.setSmallRecipeMap(smallRecipeMap);
         type.setIconSupplier(iconSupplier);
         if (uiBuilder != null) type.setUiBuilder(uiBuilder);
+        if (xeiIngredients != null) type.setXeiIngredients(xeiIngredients);
         return value = type;
     }
 }

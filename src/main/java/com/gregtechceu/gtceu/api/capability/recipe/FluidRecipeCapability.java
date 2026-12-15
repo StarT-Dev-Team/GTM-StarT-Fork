@@ -18,6 +18,7 @@ import com.gregtechceu.gtceu.api.recipe.ui.GTRecipeTypeUI;
 import com.gregtechceu.gtceu.client.TooltipsHandler;
 import com.gregtechceu.gtceu.common.valueprovider.*;
 import com.gregtechceu.gtceu.common.valueprovider.StatisticalInt;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidEntryList;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidStackList;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidTagList;
@@ -354,6 +355,17 @@ public class FluidRecipeCapability extends RecipeCapability<FluidIngredient> {
     }
 
     @Override
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe,
+                                      @NotNull List<Content> contents, @NotNull IO io) {
+        for (Content content : contents) {
+            var ingredient = of(content.content);
+            var ingredientIO = (io == IO.OUT) ? IngredientIO.OUTPUT :
+                    (content.chance == 0) ? IngredientIO.CATALYST : IngredientIO.INPUT;
+            collector.fluid(ingredientIO, ingredient);
+        }
+    }
+
+    @Override
     public @NotNull List<Object> createXEIContainerContents(List<Content> contents, GTRecipe recipe, IO io) {
         List<Object> entryLists = contents.stream()
                 .map(Content::getContent)
@@ -448,8 +460,16 @@ public class FluidRecipeCapability extends RecipeCapability<FluidIngredient> {
             if (isXEI) {
                 if (content != null) {
                     FluidIngredient ingredient = FluidRecipeCapability.CAP.of(content.content);
-                    int amount = ingredient instanceof IntProviderFluidIngredient ? 1 : ingredient.getAmount();
-                    Supplier<Stream<FluidStack>> candidates = () -> Arrays.stream(ingredient.getStacks());
+                    final FluidIngredient shown;
+                    final int amount;
+                    if (ingredient instanceof IntProviderFluidIngredient ranged) {
+                        shown = ranged.getInner();
+                        amount = 1;
+                    } else {
+                        shown = ingredient;
+                        amount = ingredient.getAmount();
+                    }
+                    Supplier<Stream<FluidStack>> candidates = () -> Arrays.stream(shown.getStacks());
                     tank.xeiRecipeIngredient(ingredientIO, candidates);
                     tank.xeiRecipeSlot(ingredientIO, chance, amount, candidates);
                 } else {

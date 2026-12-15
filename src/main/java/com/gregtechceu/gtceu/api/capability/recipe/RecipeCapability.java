@@ -9,6 +9,7 @@ import com.gregtechceu.gtceu.api.recipe.content.IContentSerializer;
 import com.gregtechceu.gtceu.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import com.gregtechceu.gtceu.api.recipe.ui.GTRecipeTypeUI;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
@@ -175,6 +176,12 @@ public abstract class RecipeCapability<T> {
 
     public void addXEIInfo(UIElement group, int xOffset, GTRecipe recipe, List<Content> contents, boolean perTick,
                            boolean isInput, MutableInt yOffset, int minTier, int currentTier) {}
+
+    /**
+     * Add the contents which the recipe can be looked up by.
+     */
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe,
+                                      @NotNull List<Content> contents, @NotNull IO io) {}
 
     @NotNull
     public List<Object> createXEIContainerContents(List<Content> contents, GTRecipe recipe, IO io) {
