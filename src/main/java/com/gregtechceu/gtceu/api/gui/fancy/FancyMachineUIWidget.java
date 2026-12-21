@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.gui.fancy;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.gui.UITemplate;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
@@ -317,9 +318,18 @@ public class FancyMachineUIWidget extends UIElement {
             autoPushConfiguratorHost.addChild(autoPushConfiguratorPanel);
             tooltipsHost.addChild(tooltipsPanel);
             container.addChild(provider.createMainPage(FancyMachineUIWidget.this));
-            provider.attachConfigurators(configuratorPanel);
+            attachConfigurators();
             provider.attachAutoPushConfigurators(autoPushConfiguratorPanel);
             provider.attachTooltips(tooltipsPanel);
+        }
+
+        //TODO: Remove once expandedae uses ldlib2
+        private void attachConfigurators() {
+            try {
+                provider.attachConfigurators(configuratorPanel);
+            } catch (LinkageError e) {
+                GTCEu.LOGGER.error("Failed to attach all configurators of {}.", provider.getClass().getName());
+            }
         }
 
         protected void setShown(boolean shown) {

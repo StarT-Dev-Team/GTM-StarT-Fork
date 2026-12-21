@@ -3,14 +3,18 @@ package com.gregtechceu.gtceu.client.renderer.block;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.block.LampBlock;
 
+import com.lowdragmc.lowdraglib2.client.model.custommodel.ICTMPredicate;
 import com.lowdragmc.lowdraglib2.client.renderer.impl.IModelRenderer;
 import com.lowdragmc.lowdraglib2.compat.util.TriState;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-public class LampRenderer extends IModelRenderer {
+public class LampRenderer extends IModelRenderer implements ICTMPredicate {
 
     public LampRenderer(LampBlock lamp, BlockState state) {
         super(GTCEu.id("block/%s%s_lamp%s%s".formatted(
@@ -21,8 +25,23 @@ public class LampRenderer extends IModelRenderer {
     }
 
     @Override
+    public boolean isConnected(BlockAndTintGetter level, BlockState state, BlockPos pos,
+                               BlockState sourceState, BlockPos sourcePos, Direction side) {
+        var stateAppearance = state.getAppearance(level, pos, side, sourceState, sourcePos);
+        var sourceStateAppearance = sourceState.getAppearance(level, sourcePos, side, state, pos);
+        
+        return stateAppearance.getBlock() == sourceStateAppearance.getBlock();
+    }
+
+    @Override
     @OnlyIn(Dist.CLIENT)
     public TriState useAO() {
         return TriState.TRUE;
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public boolean reBakeCustomQuads() {
+        return true;
     }
 }
