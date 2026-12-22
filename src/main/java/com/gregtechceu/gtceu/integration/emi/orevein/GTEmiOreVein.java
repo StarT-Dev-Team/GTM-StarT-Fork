@@ -2,26 +2,37 @@ package com.gregtechceu.gtceu.integration.emi.orevein;
 
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
 import com.gregtechceu.gtceu.client.ClientProxy;
+import com.gregtechceu.gtceu.integration.emi.EmiRecipeIngredients;
+import com.gregtechceu.gtceu.integration.emi.GTModularUIEmiRecipe;
 import com.gregtechceu.gtceu.integration.xei.GTXEIUI;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTOreVeinWidget;
 
-import com.lowdragmc.lowdraglib2.integration.xei.emi.ModularUIEMIRecipe;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 
 import net.minecraft.resources.ResourceLocation;
 
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
-import dev.emi.emi.api.stack.EmiStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-public class GTEmiOreVein extends ModularUIEMIRecipe {
+public class GTEmiOreVein extends GTModularUIEmiRecipe {
 
     private final GTOreDefinition oreDefinition;
 
     public GTEmiOreVein(GTOreDefinition oreDefinition) {
-        super(recipe -> GTXEIUI.of(new GTOreVeinWidget(oreDefinition)));
         this.oreDefinition = oreDefinition;
+    }
+
+    @Override
+    protected ModularUI createModularUI() {
+        return GTXEIUI.of(new GTOreVeinWidget(oreDefinition));
+    }
+
+    @Override
+    protected EmiRecipeIngredients collectIngredients() {
+        return EmiRecipeIngredients.builder()
+                .outputs(GTOreVeinWidget.getContainedOresAndBlocks(oreDefinition))
+                .catalysts(GTOreVeinWidget.getDimensionIcons(oreDefinition.dimensionFilter()))
+                .build();
     }
 
     @Override
@@ -32,14 +43,6 @@ public class GTEmiOreVein extends ModularUIEMIRecipe {
     @Override
     public @Nullable ResourceLocation getId() {
         return ClientProxy.CLIENT_ORE_VEINS.inverse().get(oreDefinition).withPrefix("/ore_vein_diagram/");
-    }
-
-    @Override
-    public List<EmiStack> getOutputs() {
-        return GTOreVeinWidget.getContainedOresAndBlocks(oreDefinition)
-                .stream()
-                .map(EmiStack::of)
-                .toList();
     }
 
     @Override

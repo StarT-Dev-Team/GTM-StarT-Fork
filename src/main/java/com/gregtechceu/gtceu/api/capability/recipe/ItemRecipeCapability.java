@@ -28,6 +28,7 @@ import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.core.mixins.IngredientAccessor;
 import com.gregtechceu.gtceu.core.mixins.TagValueAccessor;
 import com.gregtechceu.gtceu.core.mixins.forge.IntersectionIngredientAccessor;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemEntryList;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemStackList;
 import com.gregtechceu.gtceu.integration.xei.entry.item.ItemTagList;
@@ -381,6 +382,18 @@ public class ItemRecipeCapability extends RecipeCapability<Ingredient> {
     }
 
     @Override
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe,
+                                      @NotNull List<Content> contents, @NotNull IO io) {
+        for (Content content : contents) {
+            var ingredient = of(content.content);
+            var ingredientIO = (io == IO.OUT) ? IngredientIO.OUTPUT :
+                    (content.chance == 0 || ingredient instanceof IntCircuitIngredient) ? IngredientIO.CATALYST :
+                            IngredientIO.INPUT;
+            collector.item(ingredientIO, ingredient);
+        }
+    }
+
+    @Override
     public @NotNull List<Object> createXEIContainerContents(List<Content> contents, GTRecipe recipe, IO io) {
         List<Object> entryLists = contents.stream()
                 .map(Content::getContent)
@@ -571,8 +584,18 @@ public class ItemRecipeCapability extends RecipeCapability<Ingredient> {
         if (isXEI) {
             if (content != null) {
                 Ingredient ingredient = this.of(content.content);
-                int amount = ingredient instanceof SizedIngredient sized ? sized.getAmount() : 1;
-                Supplier<Stream<ItemStack>> candidates = () -> Arrays.stream(ingredient.getItems());
+                final Ingredient shown;
+                final int amount;
+                if (ingredient instanceof SizedIngredient sized) {
+                    amount = sized.getAmount();
+                    shown = sized.getInner() instanceof IntProviderIngredient ?
+                            SizedIngredient.getInner(sized) : sized;
+                } else {
+                    amount = 1;
+                    shown = ingredient instanceof IntProviderIngredient ?
+                            SizedIngredient.getInner(ingredient) : ingredient;
+                }
+                Supplier<Stream<ItemStack>> candidates = () -> Arrays.stream(shown.getItems());
                 slot.xeiRecipeIngredient(ingredientIO, candidates);
                 slot.xeiRecipeSlot(ingredientIO, chance, amount, candidates);
             } else {

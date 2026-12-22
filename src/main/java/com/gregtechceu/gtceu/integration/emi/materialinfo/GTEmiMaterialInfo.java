@@ -1,34 +1,44 @@
 package com.gregtechceu.gtceu.integration.emi.materialinfo;
 
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.integration.emi.EmiRecipeIngredients;
+import com.gregtechceu.gtceu.integration.emi.GTModularUIEmiRecipe;
 import com.gregtechceu.gtceu.integration.xei.GTXEIUI;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTMaterialInfoWidget;
 
-import com.lowdragmc.lowdraglib2.integration.xei.emi.ModularUIEMIRecipe;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 
 import net.minecraft.resources.ResourceLocation;
 
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
-import dev.emi.emi.api.stack.EmiStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class GTEmiMaterialInfo extends ModularUIEMIRecipe {
+public class GTEmiMaterialInfo extends GTModularUIEmiRecipe {
 
     final Material material;
-    private final int height;
+    private int height = -1;
 
     public GTEmiMaterialInfo(Material material) {
-        super(recipe -> GTXEIUI.of(new GTMaterialInfoWidget(material)));
-
         this.material = material;
-        this.height = new GTMaterialInfoWidget(material).getInfoHeight();
     }
 
     @Override
-    public List<EmiStack> getOutputs() {
-        return getInputs().stream().flatMap(ingredient -> ingredient.getEmiStacks().stream()).toList();
+    protected ModularUI createModularUI() {
+        return GTXEIUI.of(new GTMaterialInfoWidget(material));
+    }
+
+    @Override
+    protected EmiRecipeIngredients collectIngredients() {
+        var builder = EmiRecipeIngredients.builder();
+        var entries = GTMaterialInfoWidget.collectEntries(material);
+        for (var row : entries.itemRows()) builder.itemInputs(row);
+        builder.fluidInputs(entries.fluids());
+
+        var inputs = builder.build().inputs();
+        return new EmiRecipeIngredients(inputs, List.of(),
+                inputs.stream().flatMap(ingredient -> ingredient.getEmiStacks().stream()).toList());
     }
 
     @Override
@@ -53,6 +63,8 @@ public class GTEmiMaterialInfo extends ModularUIEMIRecipe {
 
     @Override
     public int getDisplayHeight() {
+        if (height < 0) height = GTMaterialInfoWidget.calculateHeight(material);
+
         return height;
     }
 }

@@ -27,7 +27,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -188,42 +187,75 @@ public class GTMaterialInfoWidget extends UIElement {
 
         y += PAD;
 
-        List<ItemEntryList> rawEntries = new ArrayList<>();
+        MaterialEntries entries = collectEntries(material);
+
+        y = addItemRow(group, entries.topRow(), y);
+        y = addFluidRow(group, entries.fluids(), y);
+        y = addItemRow(group, entries.parts(), y);
+        y = addItemRow(group, entries.tools(), y);
+        y = addItemRow(group, entries.poweredTools(), y);
+
+        setSize(y);
+    }
+
+    public record MaterialEntries(List<ItemEntryList> topRow, List<FluidEntryList> fluids, List<ItemEntryList> parts,
+                                  List<ItemEntryList> tools, List<ItemEntryList> poweredTools) {
+
+        public List<List<ItemEntryList>> itemRows() {
+            return List.of(topRow, parts, tools, poweredTools);
+        }
+    }
+
+    public static MaterialEntries collectEntries(Material material) {
+        List<ItemEntryList> topRow = new ArrayList<>();
 
         if (material.hasProperty(PropertyKey.ORE)) {
-            rawEntries.add(GTOreByProductPrefixHelper.getOreByProductPrefix(material));
+            topRow.add(GTOreByProductPrefixHelper.getOreByProductPrefix(material));
         }
 
-        rawEntries.addAll(fromSlots(SLOTS.get(Section.RAW)));
+        topRow.addAll(fromSlots(material, SLOTS.get(Section.RAW)));
 
-        List<ItemEntryList> topRow = new ArrayList<>(rawEntries);
-        List<ItemEntryList> materials = fromSlots(SLOTS.get(Section.MATERIALS));
+        List<ItemEntryList> materials = fromSlots(material, SLOTS.get(Section.MATERIALS));
 
         if (!topRow.isEmpty() && !materials.isEmpty()) topRow.add(null);
 
         topRow.addAll(materials);
 
-        y = addItemRow(group, topRow, y);
+        List<FluidEntryList> fluids = new ArrayList<>();
 
         if (material.hasProperty(PropertyKey.FLUID)) {
-            List<FluidEntryList> rawFluids = new ArrayList<>();
-
             for (FluidStorageKey key : FluidStorageKey.allKeys()) {
                 Fluid fluid = material.getFluid(key);
 
-                if (fluid != null) rawFluids.add(FluidStackList.of(new FluidStack(fluid, 1000)));
+                if (fluid != null) fluids.add(FluidStackList.of(new FluidStack(fluid, 1000)));
             }
-
-            if (!rawFluids.isEmpty()) y = addFluidRow(group, rawFluids, y);
         }
 
-        y = addItemRow(group, fromSlots(SLOTS.get(Section.PARTS)), y);
-        y = addTools(group, y);
+        List<ItemEntryList> tools = new ArrayList<>();
+        List<ItemEntryList> poweredTools = new ArrayList<>();
+        collectTools(material, tools, poweredTools);
 
-        setSize(y);
+        return new MaterialEntries(topRow, fluids, fromSlots(material, SLOTS.get(Section.PARTS)), tools, poweredTools);
     }
 
-    private List<ItemEntryList> fromSlots(List<List<TagPrefix>> slots) {
+    public static int calculateHeight(Material material) {
+        int lines = wrapText(material.getLocalizedName().getString()).size();
+        String formula = material.getChemicalFormula();
+        if (formula != null && !formula.isEmpty()) lines += wrapText(formula).size();
+
+        MaterialEntries entries = collectEntries(material);
+
+        int height = PAD + lines * getLineHeight() + PAD;
+        for (List<ItemEntryList> row : entries.itemRows()) height += getRowHeight(row.size());
+
+        return height + (entries.fluids().isEmpty() ? 0 : SLOT + PAD);
+    }
+
+    private static int getRowHeight(int slots) {
+        return slots == 0 ? 0 : ((slots + PER_ROW - 1) / PER_ROW) * SLOT + PAD;
+    }
+
+    private static List<ItemEntryList> fromSlots(Material material, List<List<TagPrefix>> slots) {
         List<ItemEntryList> list = new ArrayList<>();
 
         for (List<TagPrefix> slot : slots) {
@@ -257,17 +289,16 @@ public class GTMaterialInfoWidget extends UIElement {
         return list;
     }
 
-    private int addTools(UIElement group, int y) {
-        if (!material.hasProperty(PropertyKey.TOOL)) return y;
+    private static void collectTools(Material material, List<ItemEntryList> plain, List<ItemEntryList> powered) {
+        if (!material.hasProperty(PropertyKey.TOOL)) return;
 
-        List<ItemEntryList> plain = new ArrayList<>();
         Map<String, List<GTToolType>> electric = new TreeMap<>();
 
         GTToolType.getTypes().values().stream()
                 .sorted(Comparator.comparing(type -> type.name))
                 .forEach(type -> {
                     if (type.electricTier < 0) {
-                        ItemStack stack = toolStack(type);
+                        ItemStack stack = toolStack(material, type);
 
                         if (!stack.isEmpty()) plain.add(ItemStackList.of(stack));
                     } else {
@@ -275,32 +306,26 @@ public class GTMaterialInfoWidget extends UIElement {
                     }
                 });
 
-        List<ItemEntryList> powered = new ArrayList<>();
-
         for (List<GTToolType> family : electric.values()) {
             family.sort(Comparator.comparingInt(type -> type.electricTier));
 
             ItemStackList stacks = new ItemStackList();
 
             for (GTToolType type : family) {
-                ItemStack stack = toolStack(type);
+                ItemStack stack = toolStack(material, type);
 
                 if (!stack.isEmpty()) stacks.add(stack);
             }
 
             if (!stacks.isEmpty()) powered.add(stacks);
         }
-
-        y = addItemRow(group, plain, y);
-
-        return addItemRow(group, powered, y);
     }
 
     private static String toolFamily(GTToolType type) {
         return type.name.replaceFirst("^" + GTValues.VN[type.electricTier].toLowerCase() + "_", "");
     }
 
-    private ItemStack toolStack(GTToolType type) {
+    private static ItemStack toolStack(Material material, GTToolType type) {
         var entry = GTMaterialItems.TOOL_ITEMS.get(material, type);
 
         return entry == null ? ItemStack.EMPTY : entry.asStack();
@@ -324,10 +349,12 @@ public class GTMaterialInfoWidget extends UIElement {
             group.addChild(place(slot, x, yy));
         }
 
-        return y + ((row.size() + PER_ROW - 1) / PER_ROW) * SLOT + PAD;
+        return y + getRowHeight(row.size());
     }
 
     private int addFluidRow(UIElement group, List<FluidEntryList> row, int y) {
+        if (row.isEmpty()) return y;
+
         CycleFluidEntryHandler handler = new CycleFluidEntryHandler(row);
 
         for (int i = 0; i < row.size(); i++) {
@@ -347,14 +374,20 @@ public class GTMaterialInfoWidget extends UIElement {
     }
 
     private int addWrappedText(UIElement group, String text, int y, int color, boolean shadow) {
-        Font font = Minecraft.getInstance().font;
-
-        for (FormattedText line : font.getSplitter().splitLines(text, PER_ROW * 18, Style.EMPTY)) {
+        for (FormattedText line : wrapText(text)) {
             group.addChild(GTRecipeWidget.createLabel(PAD, y, Component.literal(line.getString()), color, shadow));
 
-            y += font.lineHeight + 1;
+            y += getLineHeight();
         }
 
         return y;
+    }
+
+    private static List<FormattedText> wrapText(String text) {
+        return Minecraft.getInstance().font.getSplitter().splitLines(text, PER_ROW * 18, Style.EMPTY);
+    }
+
+    private static int getLineHeight() {
+        return Minecraft.getInstance().font.lineHeight + 1;
     }
 }

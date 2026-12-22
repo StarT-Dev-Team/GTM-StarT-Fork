@@ -6,14 +6,23 @@ import com.gregtechceu.gtceu.api.recipe.RecipeCondition;
 import com.gregtechceu.gtceu.api.recipe.ResearchData;
 import com.gregtechceu.gtceu.api.recipe.condition.RecipeConditionType;
 import com.gregtechceu.gtceu.common.data.GTRecipeConditions;
+import com.gregtechceu.gtceu.config.ConfigHolder;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
+import com.gregtechceu.gtceu.utils.ResearchManager;
+
+import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @AllArgsConstructor
 public class ResearchCondition extends RecipeCondition<ResearchCondition> {
@@ -49,6 +58,20 @@ public class ResearchCondition extends RecipeCondition<ResearchCondition> {
     @Override
     public boolean testCondition(@NotNull GTRecipe recipe, @NotNull RecipeLogic recipeLogic) {
         return true;
+    }
+
+    @Override
+    public void collectXeiIngredients(@NotNull XeiIngredientCollector collector, @NotNull GTRecipe recipe) {
+        if (!recipe.recipeType.isHasResearchSlot() || !ConfigHolder.INSTANCE.machines.enableResearch) return;
+
+        List<ItemStack> dataItems = new ArrayList<>();
+        for (ResearchData.ResearchEntry entry : data) {
+            ItemStack dataItem = entry.getDataItem().copy();
+            ResearchManager.writeResearchToNBT(dataItem.getOrCreateTag(), entry.getResearchId(), recipe.recipeType);
+            dataItems.add(dataItem);
+        }
+
+        collector.itemStacks(IngredientIO.CATALYST, dataItems);
     }
 
     @Override
