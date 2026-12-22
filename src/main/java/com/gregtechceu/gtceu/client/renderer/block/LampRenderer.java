@@ -29,7 +29,7 @@ public class LampRenderer extends IModelRenderer implements ICTMPredicate {
                                BlockState sourceState, BlockPos sourcePos, Direction side) {
         var stateAppearance = state.getAppearance(level, pos, side, sourceState, sourcePos);
         var sourceStateAppearance = sourceState.getAppearance(level, sourcePos, side, state, pos);
-        
+
         return stateAppearance.getBlock() == sourceStateAppearance.getBlock();
     }
 

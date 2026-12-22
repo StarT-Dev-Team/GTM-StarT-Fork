@@ -381,7 +381,13 @@ public class VanillaRecipeHelper {
         builder.save(provider);
 
         if (setMaterialInfoData) {
-            ItemMaterialData.registerMaterialInfo(result.getItem(), getRecyclingIngredients(result.getCount(), recipe));
+            ItemMaterialInfo info = getRecyclingIngredients(result.getCount(), recipe);
+            if (info != null && !info.getMaterial().isEmpty()) { // This prevents log messages for empty material info
+                                                                 // later down the line
+                ItemMaterialData.registerMaterialInfo(result.getItem(), info);
+            } else {
+                GTCEu.LOGGER.info("Found empty recycling data for {}, skipping material info", result.getItem());
+            }
         }
     }
 

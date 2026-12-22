@@ -323,7 +323,7 @@ public class FancyMachineUIWidget extends UIElement {
             provider.attachTooltips(tooltipsPanel);
         }
 
-        //TODO: Remove once expandedae uses ldlib2
+        // TODO: Remove once expandedae uses ldlib2
         private void attachConfigurators() {
             try {
                 provider.attachConfigurators(configuratorPanel);

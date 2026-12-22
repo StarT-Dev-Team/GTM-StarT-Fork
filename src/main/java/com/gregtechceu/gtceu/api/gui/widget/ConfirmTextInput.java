@@ -65,7 +65,7 @@ public class ConfirmTextInput extends UIElement {
 
     private String getInputText() {
         String text = this.getSuppliedText();
-        
+
         if (!text.equals(suppliedText)) {
             suppliedText = inputText = text;
         }
