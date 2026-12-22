@@ -53,7 +53,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -283,8 +282,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
         private final AbstractEnderLinkCover<?> cover;
         private final UIElement mainGroup = new UIElement();
         private final ScrollerView channelsGroup = new ScrollerView();
-        private final UIElement nameHolder = new UIElement();
-        private String builtColor = "";
         private boolean showChannels;
 
         VirtualEntryWidget(AbstractEnderLinkCover<?> cover) {
@@ -302,11 +299,6 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
             initWidgets();
 
-            addEventListener(UIEvents.TICK, event -> {
-                if (!Objects.equals(builtColor, cover.colorStr)) {
-                    buildNameInput();
-                }
-            });
             onMessage(CHANNELS_REQUEST, tag -> {
                 if (!cover.isRemote()) sendChannels();
             });
@@ -333,9 +325,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
                     .layout(layout -> layout.width(WIDGET_BOARD).height(WIDGET_BOARD)));
             channelRow.addChild(new ColorBlock(cover::getColor)
                     .layout(layout -> layout.width(WIDGET_BOARD).height(WIDGET_BOARD)));
-            nameHolder.layout(layout -> layout.flex(1));
-            channelRow.addChild(nameHolder);
-            buildNameInput();
+            channelRow.addChild(createNameInput());
             mainGroup.addChild(channelRow);
 
             var description = new TextField().setAnyString();
@@ -366,10 +356,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             }
         }
 
-        private void buildNameInput() {
-            nameHolder.clearAllChildren();
-            builtColor = cover.colorStr;
-            var input = new ConfirmTextInput(cover.colorStr, cover::setChannelName, text -> {
+        private UIElement createNameInput() {
+            var input = new ConfirmTextInput(() -> cover.colorStr, cover::setChannelName, text -> {
                 if (text == null || !COLOR_INPUT_PATTERN.matcher(text).matches()) {
                     return VirtualTank.DEFAULT_COLOR;
                 }
@@ -380,8 +368,8 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
                 }
                 return text;
             }).setTooltip("cover.ender_fluid_link.tooltip.channel_name");
-            input.layout(layout -> layout.widthPercent(100).height(WIDGET_BOARD));
-            nameHolder.addChild(input);
+            input.layout(layout -> layout.flex(1).height(WIDGET_BOARD));
+            return input;
         }
 
         private UIElement createToggleButton() {
