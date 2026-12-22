@@ -5,9 +5,10 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableValue;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.util.ClickData;
+import com.lowdragmc.lowdraglib2.utils.TextUtilities;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -18,13 +19,14 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -105,28 +107,46 @@ public class ComponentPanel extends UIElement {
             if (maxWidthLimit > 0) {
                 label.layout(layout -> layout.width(maxWidthLimit));
             }
-            var data = findClickData(line);
-            if (data != null) {
-                label.addEventListener(UIEvents.MOUSE_DOWN, event -> sendClick(data, event));
-            }
+            label.addEventListener(UIEvents.MOUSE_DOWN, event -> {
+                var data = getClickData(getStyleAt(label, event.x, event.y));
+
+                if (data != null) sendClick(data);
+            });
             addChild(label);
         }
     }
 
     @Nullable
-    private static String findClickData(Component component) {
-        Optional<String> found = component.visit((Style style, String text) -> {
-            var click = style.getClickEvent();
-            if (click != null && click.getAction() == ClickEvent.Action.OPEN_URL &&
-                    click.getValue().startsWith("@!")) {
-                return Optional.of(click.getValue().substring(2));
-            }
-            return Optional.empty();
-        }, Style.EMPTY);
-        return found.orElse(null);
+    private static String getClickData(@Nullable Style style) {
+        var click = (style == null) ? null : style.getClickEvent();
+        if (click == null || click.getAction() != ClickEvent.Action.OPEN_URL || !click.getValue().startsWith("@!")) {
+            return null;
+        }
+        
+        return click.getValue().substring(2);
     }
 
-    private void sendClick(String data, UIEvent event) {
+    @Nullable
+    @OnlyIn(Dist.CLIENT)
+    private static Style getStyleAt(TextElement label, float mouseX, float mouseY) {
+        var mouse = label.getLocalMouse(mouseX, mouseY);
+        var x = mouse.x - label.getContentX();
+        var y = mouse.y - label.getContentY();
+        if (x < 0 || y < 0) return null;
+
+        var font = label.getFont();
+        var textStyle = label.getTextStyle();
+        var fontSize = textStyle.fontSize();
+        var textLines = TextUtilities.computeFormattedLines(font,
+                TextUtilities.withFont(label.getText(), textStyle.font()), fontSize, label.getContentWidth());
+        var lineIndex = (int) (y / (fontSize + textStyle.lineSpacing()));
+        if (lineIndex >= textLines.size()) return null;
+
+        var scale = fontSize / font.lineHeight;
+        return font.getSplitter().componentStyleAtWidth(textLines.get(lineIndex).getA(), (int) (x / scale));
+    }
+
+    private void sendClick(String data) {
         var clickData = new ClickData();
         var buffer = new FriendlyByteBuf(Unpooled.buffer());
         clickData.writeToBuf(buffer);

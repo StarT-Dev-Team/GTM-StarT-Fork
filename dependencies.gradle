@@ -79,6 +79,7 @@ dependencies {
     modLocalRuntime(forge.ae2)
     modLocalRuntime(forge.spark)
     modLocalRuntime(forge.modernfix)
+    modLocalRuntime(forge.kotlinforforge)
 
     // Runtime Recipe Viewers - uncomment whichever one you want to use //
     modLocalRuntime(forge.emi)
@@ -116,7 +117,6 @@ dependencies {
     modExtraLocalRuntime(forge.gamestages)
     modExtraLocalRuntime(forge.bookshelf)
 
-//    modExtraLocalRuntime(forge.kotlinforforge)
 //    modExtraLocalRuntime(forge.observable)
 
     modExtraLocalRuntime(forge.ponder)

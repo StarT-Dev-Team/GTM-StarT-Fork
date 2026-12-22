@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class ConfirmTextInput extends UIElement {
 
@@ -21,20 +22,24 @@ public class ConfirmTextInput extends UIElement {
     @Nullable
     private final Function<String, String> returnValidator;
     private final Function<String, String> validator;
+    private final Supplier<String> textSupplier;
+    private String suppliedText;
     private String inputText;
     private final TextField textField = new TextField();
 
-    public ConfirmTextInput(String text, Consumer<String> textResponder, @Nullable Function<String, String> validator,
+    public ConfirmTextInput(Supplier<String> textSupplier, Consumer<String> textResponder,
+                            @Nullable Function<String, String> validator,
                             @Nullable Function<String, String> returnValidator) {
         this.textResponder = textResponder;
         this.returnValidator = returnValidator;
         this.validator = validator == null ? s -> s : validator;
-        this.inputText = text == null ? "" : text;
+        this.textSupplier = textSupplier;
+        this.suppliedText = this.inputText = this.getSuppliedText();
 
         layout(layout -> layout.flexDirection(FlexDirection.ROW).alignItems(AlignItems.CENTER).gapAll(2));
 
         textField.layout(layout -> layout.flex(1).heightPercent(100));
-        textField.bind(DataBindingBuilder.string(() -> inputText, s -> inputText = this.validator.apply(s)).build());
+        textField.bind(DataBindingBuilder.string(this::getInputText, s -> inputText = this.validator.apply(s)).build());
 
         var confirm = new Button().noText();
         confirm.layout(layout -> layout.aspectRatio(1).heightPercent(100));
@@ -50,6 +55,22 @@ public class ConfirmTextInput extends UIElement {
             this.textResponder.accept(inputText);
         });
         addChildren(textField, confirm);
+    }
+
+    private String getSuppliedText() {
+        String text = textSupplier.get();
+
+        return (text == null) ? "" : text;
+    }
+
+    private String getInputText() {
+        String text = this.getSuppliedText();
+        
+        if (!text.equals(suppliedText)) {
+            suppliedText = inputText = text;
+        }
+
+        return inputText;
     }
 
     public ConfirmTextInput setTooltip(String tooltip) {

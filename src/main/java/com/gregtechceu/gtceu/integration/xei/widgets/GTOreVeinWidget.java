@@ -34,6 +34,7 @@ import net.minecraftforge.fluids.FluidStack;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.ints.IntList;
 import lombok.Getter;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.HashSet;
@@ -181,14 +182,9 @@ public class GTOreVeinWidget extends UIElement {
             int interval = 2;
             int rowSlots = (width - 10 + interval) / (16 + interval);
 
-            DimensionMarker[] dimMarkers = dimensionFilter.stream()
-                    .map(ResourceKey::location)
-                    .map(loc -> GTRegistries.DIMENSION_MARKERS.getOrDefault(loc,
-                            new DimensionMarker(DimensionMarker.MAX_TIER, () -> Blocks.BARRIER, loc.toString())))
-                    .sorted(Comparator.comparingInt(DimensionMarker::getTier))
-                    .toArray(DimensionMarker[]::new);
-            for (int i = 0; i < dimMarkers.length; i++) {
-                var dimMarker = dimMarkers[i];
+            List<DimensionMarker> dimMarkers = getDimensionMarkers(dimensionFilter);
+            for (int i = 0; i < dimMarkers.size(); i++) {
+                var dimMarker = dimMarkers.get(i);
                 var icon = dimMarker.getIcon();
                 int row = Math.floorDiv(i, rowSlots);
                 var dimSlot = new ItemSlot().setItem(icon);
@@ -204,6 +200,21 @@ public class GTOreVeinWidget extends UIElement {
         } else {
             addLabel(5, yPosition, "Any");
         }
+    }
+
+    private static List<DimensionMarker> getDimensionMarkers(Set<ResourceKey<Level>> dimensionFilter) {
+        return dimensionFilter.stream()
+                .map(ResourceKey::location)
+                .map(loc -> GTRegistries.DIMENSION_MARKERS.getOrDefault(loc,
+                        new DimensionMarker(DimensionMarker.MAX_TIER, () -> Blocks.BARRIER, loc.toString())))
+                .sorted(Comparator.comparingInt(DimensionMarker::getTier))
+                .toList();
+    }
+
+    public static List<ItemStack> getDimensionIcons(@Nullable Set<ResourceKey<Level>> dimensionFilter) {
+        if (dimensionFilter == null) return List.of();
+
+        return getDimensionMarkers(dimensionFilter).stream().map(DimensionMarker::getIcon).toList();
     }
 
     public static List<ItemStack> getContainedOresAndBlocks(GTOreDefinition oreDefinition) {
