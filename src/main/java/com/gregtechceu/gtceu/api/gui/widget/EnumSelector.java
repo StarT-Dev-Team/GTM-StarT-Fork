@@ -9,6 +9,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableUIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
@@ -106,6 +107,7 @@ public class EnumSelector<T extends Enum<T> & EnumSelector.SelectableEnum> exten
 
     private void onMouseDown(UIEvent event) {
         if (!isActiveInHierarchy() || event.button != 0) return;
+        UISoundUtils.playButtonClickSound();
         setValue(values.get((selected + 1) % values.size()), true);
     }
 

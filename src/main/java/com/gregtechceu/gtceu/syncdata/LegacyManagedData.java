@@ -53,16 +53,6 @@ public final class LegacyManagedData {
         return wrapped;
     }
 
-    public static void flattenInto(CompoundTag saved, CompoundTag out) {
-        var managed = saved.getCompound(MANAGED);
-        for (var key : managed.getAllKeys()) {
-            if (!CUSTOM.equals(key)) {
-                out.put(key, managed.get(key));
-            }
-        }
-        out.merge(managed.getCompound(CUSTOM));
-    }
-
     public static CompoundTag toManagedLayout(IManagedStorage storage, CompoundTag flat) {
         var managed = convertManaged(storage, flat, true);
         var custom = new CompoundTag();

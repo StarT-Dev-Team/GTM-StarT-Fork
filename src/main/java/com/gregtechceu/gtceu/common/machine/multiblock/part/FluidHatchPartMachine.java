@@ -348,8 +348,8 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
         var tankSlot = new BlockableFluidSlot();
         tankSlot.setIsBlocked(this::isLocked);
         tankSlot.bind(tank.getStorages()[0], 0);
-        tankSlot.setAllowClickFilled(io.support(IO.IN));
-        tankSlot.setAllowClickDrained(true);
+        tankSlot.setAllowClickFilled(true);
+        tankSlot.setAllowClickDrained(io.support(IO.IN));
         tankSlot.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(67).top(22));
         tankSlot.style(style -> style.backgroundTexture(GuiTextures.FLUID_SLOT));
         group.addChild(tankSlot);
@@ -416,8 +416,8 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
                 var slot = new BlockableFluidSlot();
                 slot.setIsBlocked(this::isLocked);
                 slot.bind(tank.getStorages()[index++], 0);
-                slot.setAllowClickFilled(io.support(IO.IN));
-                slot.setAllowClickDrained(true);
+                slot.setAllowClickFilled(true);
+                slot.setAllowClickDrained(io.support(IO.IN));
                 slot.style(style -> style.backgroundTexture(GuiTextures.FLUID_SLOT));
                 row.addChild(slot);
             }

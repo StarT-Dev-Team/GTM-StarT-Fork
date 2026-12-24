@@ -12,6 +12,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableUIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 
 import net.minecraft.network.chat.Component;
 
@@ -109,6 +110,7 @@ public class ToggleButton extends BindableUIElement<Boolean> {
 
     private void onMouseDown(UIEvent event) {
         if (!isActiveInHierarchy() || event.button != 0) return;
+        UISoundUtils.playButtonClickSound();
         setValue(!pressed, true);
     }
 
