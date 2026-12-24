@@ -3,6 +3,7 @@ dependencies {
 
     // LDLib
     jarJar(modApi(forge.ldlib.get()))
+    compileOnly("dev.vfyjxf:taffy:1.1.5")
 
     // Registrate
     jarJar(modApi(forge.registrate.get()))
@@ -20,6 +21,7 @@ dependencies {
     // Recipe Viewers
     modCompileOnly(forge.bundles.jei)
     modCompileOnly(forge.bundles.rei)
+    modCompileOnly("me.shedaniel.cloth:basic-math:0.6.1")
     modCompileOnly(forge.emi)
 
     // WAILA-likes
@@ -77,6 +79,7 @@ dependencies {
     modLocalRuntime(forge.ae2)
     modLocalRuntime(forge.spark)
     modLocalRuntime(forge.modernfix)
+    modLocalRuntime(forge.kotlinforforge)
 
     // Runtime Recipe Viewers - uncomment whichever one you want to use //
     modLocalRuntime(forge.emi)
@@ -114,8 +117,7 @@ dependencies {
     modExtraLocalRuntime(forge.gamestages)
     modExtraLocalRuntime(forge.bookshelf)
 
-    modExtraLocalRuntime(forge.kotlinforforge)
-    modExtraLocalRuntime(forge.observable)
+//    modExtraLocalRuntime(forge.observable)
 
     modExtraLocalRuntime(forge.ponder)
     modExtraLocalRuntime(variantOf(forge.create) { classifier("slim") })

@@ -3,8 +3,9 @@ package com.gregtechceu.gtceu.client.renderer.block;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.block.LampBlock;
 
-import com.lowdragmc.lowdraglib.client.model.custommodel.ICTMPredicate;
-import com.lowdragmc.lowdraglib.client.renderer.impl.IModelRenderer;
+import com.lowdragmc.lowdraglib2.client.model.custommodel.ICTMPredicate;
+import com.lowdragmc.lowdraglib2.client.renderer.impl.IModelRenderer;
+import com.lowdragmc.lowdraglib2.compat.util.TriState;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,22 +29,19 @@ public class LampRenderer extends IModelRenderer implements ICTMPredicate {
                                BlockState sourceState, BlockPos sourcePos, Direction side) {
         var stateAppearance = state.getAppearance(level, pos, side, sourceState, sourcePos);
         var sourceStateAppearance = sourceState.getAppearance(level, sourcePos, side, state, pos);
+
         return stateAppearance.getBlock() == sourceStateAppearance.getBlock();
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    public boolean useAO() {
-        return true;
+    public TriState useAO() {
+        return TriState.TRUE;
     }
 
     @Override
+    @OnlyIn(Dist.CLIENT)
     public boolean reBakeCustomQuads() {
         return true;
-    }
-
-    @Override
-    public float reBakeCustomQuadsOffset() {
-        return 0.0f;
     }
 }

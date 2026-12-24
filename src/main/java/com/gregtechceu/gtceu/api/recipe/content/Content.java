@@ -11,8 +11,8 @@ import com.gregtechceu.gtceu.api.recipe.ingredient.RangedDisplay;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 import com.gregtechceu.gtceu.utils.GradientUtil;
 
-import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
-import com.lowdragmc.lowdraglib.utils.LocalizationUtils;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -124,7 +124,10 @@ public class Content {
 
             @Override
             @OnlyIn(Dist.CLIENT)
-            public void draw(GuiGraphics graphics, int mouseX, int mouseY, float x, float y, int width, int height) {
+            public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float fWidth,
+                             float fHeight, float partialTicks) {
+                int width = (int) fWidth;
+                int height = (int) fHeight;
                 drawChance(graphics, x, y, width, height, recipeTier, chanceTier, showNC, function);
                 if (weightedAmount.isPresent()) {
                     drawWeightedAmount(graphics, x, y, width, height, weightedAmount.get());
@@ -143,7 +146,7 @@ public class Content {
     public void drawRangeAmount(GuiGraphics graphics, float x, float y, int width, int height) {
         if (content instanceof IntProviderIngredient ingredient) {
             graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 400);
+            graphics.pose().translate(0, 0, 250);
             graphics.pose().scale(0.5f, 0.5f, 1);
             int min = ingredient.getCountProvider().getMinValue();
             int max = ingredient.getCountProvider().getMaxValue();
@@ -165,7 +168,7 @@ public class Content {
     public void drawFluidAmount(GuiGraphics graphics, float x, float y, int width, int height) {
         if (content instanceof FluidIngredient ingredient) {
             graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 400);
+            graphics.pose().translate(0, 0, 250);
             graphics.pose().scale(0.5f, 0.5f, 1);
             Font fontRenderer = Minecraft.getInstance().font;
             int color;
@@ -195,7 +198,7 @@ public class Content {
     public void drawWeightedAmount(GuiGraphics graphics, float x, float y, int width, int height,
                                    RangedDisplay.SlotAmount amount) {
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 400);
+        graphics.pose().translate(0, 0, 250);
         graphics.pose().scale(0.5f, 0.5f, 1);
 
         Font fontRenderer = Minecraft.getInstance().font;
@@ -238,7 +241,7 @@ public class Content {
                            int chanceTier, boolean showNC, @Nullable ChanceBoostFunction function) {
         if (chance == ChanceLogic.getMaxChancedValue()) return;
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 400);
+        graphics.pose().translate(0, 0, 250);
         graphics.pose().scale(0.5f, 0.5f, 1);
         var func = function == null ? ChanceBoostFunction.OVERCLOCK : function;
         int chance = func.getBoostedChance(this, recipeTier, chanceTier);
@@ -264,7 +267,7 @@ public class Content {
     public void drawTick(GuiGraphics graphics, float x, float y, int width, int height, int tickPeriod) {
         graphics.pose().pushPose();
         RenderSystem.disableDepthTest();
-        graphics.pose().translate(0, 0, 400);
+        graphics.pose().translate(0, 0, 250);
         graphics.pose().scale(0.5f, 0.5f, 1);
         String s = tickPeriod > 1 ?
                 LocalizationUtils.format("gtceu.gui.content.tips.per_n_ticks_short", tickPeriod) :
