@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.gui.fancy;
 
+import com.gregtechceu.gtceu.GTCEu;
+
 import com.lowdragmc.lowdraglib2.gui.texture.DynamicTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
@@ -41,7 +43,11 @@ public class TooltipsPanel extends UIElement {
     public void attachTooltips(IFancyTooltip... tooltips) {
         this.tooltips.addAll(Arrays.asList(tooltips));
         for (var tooltip : tooltips) {
-            addChild(createIcon(tooltip));
+            var icon = createIcon(tooltip);
+            if (GTCEu.isClientThread()) {
+                icon.setDisplay(tooltip.showFancyTooltip());
+            }
+            addChild(icon);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.ae2.gui.widget.slot;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
 import com.gregtechceu.gtceu.api.gui.widget.PhantomFluidSlot;
 import com.gregtechceu.gtceu.integration.ae2.gui.widget.AEAmountDialog;
@@ -22,6 +23,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.integration.xei.emi.LDLibEMIPlugin;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -32,15 +34,21 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.common.SoundActions;
 import net.minecraftforge.fluids.FluidActionResult;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.fluids.FluidUtil;
 
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
+import dev.emi.emi.api.stack.EmiIngredient;
+import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.stack.FluidEmiStack;
+import dev.emi.emi.api.stack.ItemEmiStack;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,12 +97,29 @@ public class AEConfigSlotWidget extends UIElement {
         configCell.addEventListener(UIEvents.HOVER_TOOLTIPS, this::onConfigTooltips);
         stockCell.addEventListener(UIEvents.MOUSE_DOWN, this::onStockMouseDown, true);
 
-        configCell.itemSlot.xeiPhantom();
-        configCell.fluidSlot.xeiPhantom();
+        setupGhostIngredients();
         configCell.itemSlot.registerValueListener(this::onGhostItem);
         configCell.fluidSlot.registerValueListener(this::onGhostFluid);
 
         addEventListener(UIEvents.TICK, event -> refresh());
+    }
+
+    private void setupGhostIngredients() {
+        if (GTCEu.Mods.isJEILoaded()) {
+            ItemSlot.JEISupport.ghostIngredient(configCell.itemSlot);
+            FluidSlot.JEISupport.ghostIngredient(configCell.fluidSlot);
+        }
+
+        if (GTCEu.Mods.isREILoaded()) {
+            ItemSlot.REISupport.draggableStackBounds(configCell.itemSlot);
+            ItemSlot.REISupport.acceptDraggableStack(configCell.itemSlot);
+            FluidSlot.REISupport.draggableStackBounds(configCell.fluidSlot);
+            FluidSlot.REISupport.acceptDraggableStack(configCell.fluidSlot);
+        }
+
+        if (GTCEu.Mods.isEMILoaded()) {
+            EMISupport.ghostIngredient(this);
+        }
     }
 
     private boolean isStackValidForSlot(@Nullable GenericStack stack) {
@@ -295,6 +320,16 @@ public class AEConfigSlotWidget extends UIElement {
         refresh();
     }
 
+    private boolean acceptsGhostItem(ItemStack stack) {
+        if (stack.isEmpty() || this.parentWidget.isAutoPull()) return false;
+
+        return this.parentWidget.acceptsItems() || !PhantomFluidSlot.drainFrom(stack).isEmpty();
+    }
+
+    private boolean acceptsGhostFluid() {
+        return this.parentWidget.acceptsFluids() && !this.parentWidget.isAutoPull();
+    }
+
     private void acceptItem(ItemStack itemStack) {
         if (!this.parentWidget.acceptsItems() || itemStack.isEmpty()) return;
 
@@ -430,6 +465,42 @@ public class AEConfigSlotWidget extends UIElement {
                 }
 
                 menu.setCarried(currentStack);
+            }
+        }
+    }
+
+    private static class EMISupport {
+
+        private static void ghostIngredient(AEConfigSlotWidget widget) {
+            var cell = widget.configCell;
+
+            LDLibEMIPlugin.dropStackHandler(cell, dragged -> findAccepted(widget, dragged) != null,
+                    dragged -> accept(widget, findAccepted(widget, dragged)));
+
+            LDLibEMIPlugin.renderDragHandler(cell.itemSlot, dragged -> findAccepted(widget, dragged) != null);
+            LDLibEMIPlugin.renderDragHandler(cell.fluidSlot,
+                    dragged -> !cell.itemSlot.isDisplayed() && findAccepted(widget, dragged) != null);
+        }
+
+        @Nullable
+        private static EmiStack findAccepted(AEConfigSlotWidget widget, EmiIngredient dragged) {
+            for (var stack : dragged.getEmiStacks()) {
+                if ((stack instanceof ItemEmiStack item && widget.acceptsGhostItem(item.getItemStack())) ||
+                        (stack instanceof FluidEmiStack && widget.acceptsGhostFluid())) {
+                    return stack;
+                }
+            }
+
+            return null;
+        }
+
+        private static void accept(AEConfigSlotWidget widget, @Nullable EmiStack stack) {
+            if (stack instanceof ItemEmiStack item) {
+                widget.onGhostItem(item.getItemStack());
+            } else if (stack instanceof FluidEmiStack && stack.getKey() instanceof Fluid fluid) {
+                int amount = Math.max(FluidType.BUCKET_VOLUME, GTMath.saturatedCast(stack.getAmount()));
+
+                widget.onGhostFluid(new FluidStack(fluid, amount, stack.getNbt()));
             }
         }
     }

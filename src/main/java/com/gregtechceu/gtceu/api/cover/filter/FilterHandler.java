@@ -8,7 +8,6 @@ import com.gregtechceu.gtceu.api.machine.MachineCoverContainer;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 
-import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.syncdata.IManaged;
@@ -64,8 +63,8 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IManag
 
     public ItemSlot createFilterSlotUI() {
         var slot = new ItemSlot().bind(getFilterSlot(), 0);
-        slot.style(style -> style.backgroundTexture(
-                IGuiTexture.group(GuiTextures.SLOT, GuiTextures.FILTER_SLOT_OVERLAY)));
+        slot.style(style -> style.backgroundTexture(GuiTextures.SLOT));
+        slot.slotStyle(style -> style.slotOverlay(GuiTextures.FILTER_SLOT_OVERLAY).showSlotOverlayOnlyEmpty(true));
         return slot;
     }
 

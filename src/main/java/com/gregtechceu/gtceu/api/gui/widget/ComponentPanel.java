@@ -122,7 +122,7 @@ public class ComponentPanel extends UIElement {
         if (click == null || click.getAction() != ClickEvent.Action.OPEN_URL || !click.getValue().startsWith("@!")) {
             return null;
         }
-        
+
         return click.getValue().substring(2);
     }
 
