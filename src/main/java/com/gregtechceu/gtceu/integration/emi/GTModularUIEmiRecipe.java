@@ -95,10 +95,15 @@ public abstract class GTModularUIEmiRecipe implements EmiRecipe {
         var modularUI = UI_CACHE.getUnchecked(this);
         var uiWidget = new RecipeUIWidget(this, modularUI);
 
+        addSlotWidgets(widgets, uiWidget);
+        widgets.add(uiWidget);
+    }
+
+    protected void addSlotWidgets(WidgetHolder widgets, ModularUIEMIWidget uiWidget) {
         var handler = new EMIRecipeWidgetHandler(uiWidget::getLocalToWorld);
         var event = UIEvent.create(EMIUIEvents.RECIPE_WIDGET);
 
-        event.target = modularUI.ui.rootElement;
+        event.target = uiWidget.modularUI.ui.rootElement;
         event.customData = handler;
         UIEventDispatcher.dispatchAllChildren(event);
 
@@ -107,8 +112,6 @@ public abstract class GTModularUIEmiRecipe implements EmiRecipe {
 
             if (slot instanceof SlotWidget slotWidget) slotWidget.recipeContext(this);
         }
-
-        widgets.add(uiWidget);
     }
 
     private static class RecipeUIWidget extends ModularUIEMIWidget {
