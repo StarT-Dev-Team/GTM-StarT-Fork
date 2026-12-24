@@ -71,8 +71,8 @@ public class CokeOvenMachine extends PrimitiveWorkableMachine implements IUIMach
         output.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(103).top(30));
 
         var tank = new FluidSlot().bind(exportFluids.getStorages()[0], 0);
-        tank.setAllowClickFilled(false);
-        tank.setAllowClickDrained(true);
+        tank.setAllowClickFilled(true);
+        tank.setAllowClickDrained(false);
         tank.slotStyle(style -> style.fillDirection(FillDirection.DOWN_TO_UP)
                 .slotOverlay(GuiTextures.PRIMITIVE_LARGE_FLUID_TANK_OVERLAY));
         tank.amountLabel.setDisplay(false);

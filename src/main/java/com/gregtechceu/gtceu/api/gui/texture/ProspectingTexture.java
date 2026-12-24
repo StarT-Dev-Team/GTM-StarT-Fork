@@ -126,7 +126,7 @@ public class ProspectingTexture extends AbstractTexture {
                     break;
                 }
                 // draw grid
-                if ((i) % 16 == 0 || (j) % 16 == 0) {
+                if ((i > 0 && i % 16 == 0) || (j > 0 && j % 16 == 0)) {
                     image.setPixelRGBA(i, j, ColorUtils.averageColor(image.getPixelRGBA(i, j), 0xff000000));
                 }
             }
@@ -151,7 +151,9 @@ public class ProspectingTexture extends AbstractTexture {
     }
 
     public void draw(GuiGraphics graphics, int x, int y) {
-        if (this.getId() == -1) return;
+        if (this.id == -1) load();
+        graphics.flush();
+        RenderSystem.disableDepthTest();
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder bufferbuilder = tesselator.getBuilder();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -169,7 +171,7 @@ public class ProspectingTexture extends AbstractTexture {
             for (int cz = 0; cz < radius * 2 - 1; cz++) {
                 if (this.data[cx][cz] != null && this.data[cx][cz].length > 0) {
                     var items = this.data[cx][cz];
-                    mode.drawSpecialGrid(graphics, items, x + cx * 16 + 1, y + cz * 16 + 1, 16, 16);
+                    mode.drawSpecialGrid(graphics, items, x + cx * 16, y + cz * 16, 16, 16);
                 }
             }
         }

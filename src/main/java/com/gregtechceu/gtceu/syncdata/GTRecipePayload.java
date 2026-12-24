@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.syncdata;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeSerializer;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
@@ -28,8 +29,10 @@ public final class GTRecipePayload {
 
     public static final Codec<GTRecipe> CODEC = Codec.PASSTHROUGH.flatXmap(
             dynamic -> {
-                var recipe = read(dynamic.convert(NbtOps.INSTANCE).getValue());
-                return recipe == null ? DataResult.error(() -> "Unknown GT recipe") : DataResult.success(recipe);
+                var tag = dynamic.convert(NbtOps.INSTANCE).getValue();
+                var recipe = read(tag);
+                if (recipe == null) GTCEu.LOGGER.warn("Dropping unreadable saved recipe {}", tag);
+                return DataResult.success(recipe);
             },
             recipe -> DataResult.success(new Dynamic<>(NbtOps.INSTANCE, write(recipe))));
 

@@ -41,6 +41,7 @@ public class GhostCircuitSlot extends ItemSlot {
     public GhostCircuitSlot() {
         addEventListener(UIEvents.MOUSE_WHEEL, this::onMouseWheel);
         configurator.setDisplay(false);
+        configurator.addEventListener(UIEvents.MOUSE_DOWN, UIEvent::stopPropagation);
         addChild(configurator);
     }
 

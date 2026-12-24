@@ -63,7 +63,7 @@ public class VariantSelectorUI {
     private static final int LIST_HEIGHT = 162;
     private static final int ENTRY_SPACING = 20;
     private static final int MAX_VISIBLE_FLYOUT_ROWS = 6;
-    private static final int FLYOUT_SCROLLBAR_WIDTH = 3;
+    private static final int SCROLLBAR_WIDTH = 4;
 
     private final Host host;
     private final int widgetHeight;
@@ -90,12 +90,17 @@ public class VariantSelectorUI {
             viewPort.layout(layout -> layout.paddingAll(0));
             viewPort.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
         });
+        useThinScrollbar(listGroup);
         listGroup.addEventListener(UIEvents.MOUSE_WHEEL, event -> closeFlyout(), true);
         listGroup.setDisplay(false);
 
         this.flyoutGroup = new UIElement();
         flyoutGroup.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(0).top(0).width(0).height(0));
         flyoutGroup.setDisplay(false);
+    }
+
+    private static void useThinScrollbar(ScrollerView view) {
+        view.verticalScroller(scroller -> scroller.layout(layout -> layout.width(SCROLLBAR_WIDTH).marginLeft(0)));
     }
 
     public ScrollerView getListGroup() {
@@ -182,7 +187,7 @@ public class VariantSelectorUI {
         }
 
         var content = new UIElement();
-        content.layout(layout -> layout.width(LIST_WIDTH - 4).height(total * ENTRY_SPACING + 2));
+        content.layout(layout -> layout.width(LIST_WIDTH - SCROLLBAR_WIDTH).height(total * ENTRY_SPACING + 2));
         for (int i = 0; i < total; i++) {
             CandidateEntry entry = entries.get(i);
             int y = 1 + i * ENTRY_SPACING;
@@ -290,7 +295,7 @@ public class VariantSelectorUI {
         int visibleRows = Math.max(1, Math.min(rows, MAX_VISIBLE_FLYOUT_ROWS));
         boolean needScroll = rows > MAX_VISIBLE_FLYOUT_ROWS;
 
-        int flyoutWidth = cols * 18 + 4 + (needScroll ? FLYOUT_SCROLLBAR_WIDTH + 1 : 0);
+        int flyoutWidth = cols * 18 + 4 + (needScroll ? SCROLLBAR_WIDTH : 0);
         int flyoutHeight = visibleRows * 18 + 4;
         int flyoutX = LIST_X + LIST_WIDTH + 1;
         int sourceY = sourceWidget != null ? (int) (sourceWidget.getPositionY() - host.widgetPositionY()) : LIST_Y;
@@ -330,6 +335,7 @@ public class VariantSelectorUI {
                 viewPort.layout(layout -> layout.paddingAll(0));
                 viewPort.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
             });
+            useThinScrollbar(scroller);
             scroller.addScrollViewChild(content);
             int selectedIndex = VariantDiscovery.indexOfBlock(category.variants(), currentChoice);
             if (selectedIndex >= 0) {

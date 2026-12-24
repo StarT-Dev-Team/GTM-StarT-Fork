@@ -181,6 +181,7 @@ public class PatternPreviewWidget extends UIElement implements PreviewSceneWidge
             viewPort.layout(layout -> layout.paddingAll(0));
             viewPort.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
         });
+        bar.horizontalScroller(scroller -> scroller.layout(layout -> layout.height(5).marginTop(2)));
         addChild(bar);
 
         if (ConfigHolder.INSTANCE.client.useVBO) {

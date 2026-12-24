@@ -8,7 +8,13 @@ import com.gregtechceu.gtceu.integration.emi.EmiRecipeIngredients;
 import com.gregtechceu.gtceu.integration.emi.GTModularUIEmiRecipe;
 import com.gregtechceu.gtceu.integration.xei.GTXEIUI;
 
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import com.lowdragmc.lowdraglib2.integration.xei.XEITooltipContext;
+import com.lowdragmc.lowdraglib2.integration.xei.emi.EMIRecipeSlotWidget;
+import com.lowdragmc.lowdraglib2.integration.xei.emi.LDLibEMIPlugin;
+import com.lowdragmc.lowdraglib2.integration.xei.emi.ModularUIEMIWidget;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -16,8 +22,9 @@ import net.minecraft.world.item.ItemStack;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import dev.emi.emi.api.widget.SlotWidget;
+import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.WidgetHolder;
+import dev.vfyjxf.taffy.style.TaffyPosition;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -25,7 +32,6 @@ import java.util.List;
 public class MultiblockInfoEmiRecipe extends GTModularUIEmiRecipe {
 
     private final MultiblockMachineDefinition definition;
-    private SlotWidget slotWidget;
     @Nullable
     private PatternPreviewWidget activeWidget;
 
@@ -36,6 +42,13 @@ public class MultiblockInfoEmiRecipe extends GTModularUIEmiRecipe {
     @Override
     protected ModularUI createModularUI() {
         activeWidget = PatternPreviewWidget.getPatternWidget(definition);
+
+        var controllerSlot = new ItemSlot();
+        controllerSlot.setItem(definition.asStack(), false);
+        controllerSlot.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE)
+                .left(PatternPreviewWidget.WIDGET_WIDTH - 22).top(10));
+        controllerSlot.style(style -> style.backgroundTexture(IGuiTexture.EMPTY));
+        activeWidget.addChild(controllerSlot);
 
         return GTXEIUI.of(activeWidget);
     }
@@ -51,15 +64,31 @@ public class MultiblockInfoEmiRecipe extends GTModularUIEmiRecipe {
     }
 
     @Override
-    public void addWidgets(WidgetHolder widgets) {
-        super.addWidgets(widgets);
-        // numbers gotten from the size of the widget
-        slotWidget = new SlotWidget(EmiStack.of(definition.getItem().asItem()),
-                PatternPreviewWidget.WIDGET_WIDTH - 22, 10)
-                .recipeContext(this)
-                .drawBack(false);
+    protected void addSlotWidgets(WidgetHolder widgets, ModularUIEMIWidget uiWidget) {
+        var modularUI = uiWidget.modularUI;
 
-        widgets.add(slotWidget);
+        widgets.add(new EMIRecipeSlotWidget(
+                () -> getHoveredStack(modularUI),
+                uiWidget::getLocalToWorld,
+                (mouseX, mouseY) -> modularUI.getLastHoveredElement() instanceof ItemSlot slot &&
+                        slot.isMouseOverElement(mouseX, mouseY),
+                () -> getHoveredBounds(modularUI),
+                () -> modularUI.getLastHoveredElement() instanceof ItemSlot slot ?
+                        XEITooltipContext.RECIPE_SLOT.collectTooltips(slot) : null))
+                .recipeContext(this);
+    }
+
+    private static EmiStack getHoveredStack(ModularUI modularUI) {
+        return EmiStack.of(modularUI.getLastHoveredElement() instanceof ItemSlot slot ? slot.getValue() :
+                modularUI.getTooltipStack());
+    }
+
+    private static Bounds getHoveredBounds(ModularUI modularUI) {
+        var hovered = modularUI.getLastHoveredElement();
+
+        if (hovered == null || getHoveredStack(modularUI).isEmpty()) return Bounds.EMPTY;
+
+        return LDLibEMIPlugin.getBounds(hovered);
     }
 
     @Override

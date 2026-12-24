@@ -12,9 +12,9 @@ public class VerticalTabsWidget extends TabsWidget {
         super(onTabClick);
         addClass("gt-tabs-vertical");
         var tabsLeft = "gtceu:textures/gui/tab/tabs_left.png";
-        setTabTexture(SpriteTexture.of(tabsLeft).setSprite(0, 28, 32, 28));
-        setTabHoverTexture(SpriteTexture.of(tabsLeft).setSprite(32, 28, 32, 28));
-        setTabPressedTexture(SpriteTexture.of(tabsLeft).setSprite(32, 28, 32, 28));
+        setTabTexture(SpriteTexture.of(tabsLeft).setSprite(0, 28, 32, 28).setBorder(6, 4, 4, 4));
+        setTabHoverTexture(SpriteTexture.of(tabsLeft).setSprite(32, 28, 32, 28).setBorder(6, 4, 4, 4));
+        setTabPressedTexture(SpriteTexture.of(tabsLeft).setSprite(32, 28, 32, 28).setBorder(6, 4, 4, 4));
     }
 
     @Override

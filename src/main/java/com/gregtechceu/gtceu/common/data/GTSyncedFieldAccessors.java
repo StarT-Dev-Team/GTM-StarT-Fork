@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.data;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
@@ -58,8 +59,8 @@ public class GTSyncedFieldAccessors {
         var recipeTypeCodec = ResourceLocation.CODEC.flatXmap(
                 id -> {
                     var type = GTRegistries.RECIPE_TYPES.get(id);
-                    return type == null ? DataResult.<GTRecipeType>error(() -> "Unknown recipe type " + id) :
-                            DataResult.success(type);
+                    if (type == null) GTCEu.LOGGER.warn("Dropping unknown saved recipe type {}", id);
+                    return DataResult.success(type);
                 },
                 type -> DataResult.success(type.registryName));
         AccessorRegistries.registerAccessor(CustomDirectAccessor.builder(GTRecipeType.class, true)

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.ui;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.gui.texture.UVSpriteTexture;
 import com.gregtechceu.gtceu.api.gui.widget.DualProgressBar;
 import com.gregtechceu.gtceu.api.gui.widget.ProgressTextureBar;
@@ -16,34 +17,39 @@ import net.minecraft.resources.ResourceLocation;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
 public final class CustomRecipeTypeUIs {
+
+    private static final Map<ResourceLocation, Supplier<RecipeUILayout>> LAYOUTS = new ConcurrentHashMap<>();
+
+    static {
+        register(GTCEu.id("assembly_line"), CustomRecipeTypeUIs::assemblyLine);
+        register(GTCEu.id("distillation_tower"), CustomRecipeTypeUIs::distillationTower);
+        register(GTCEu.id("forge_hammer"), CustomRecipeTypeUIs::forgeHammer);
+        register(GTCEu.id("lathe"), CustomRecipeTypeUIs::lathe);
+        register(GTCEu.id("research_station"), CustomRecipeTypeUIs::researchStation);
+    }
 
     private CustomRecipeTypeUIs() {}
 
+    public static void register(ResourceLocation recipeType, Supplier<RecipeUILayout> layout) {
+        LAYOUTS.put(recipeType, layout);
+    }
+
     public static boolean has(ResourceLocation recipeType) {
-        return switch (recipeType.toString()) {
-            case "gtceu:assembly_line" -> true;
-            case "gtceu:distillation_tower" -> true;
-            case "gtceu:forge_hammer" -> true;
-            case "gtceu:lathe" -> true;
-            case "gtceu:research_station" -> true;
-            default -> false;
-        };
+        return LAYOUTS.containsKey(recipeType);
     }
 
     @Nullable
     public static RecipeUILayout create(ResourceLocation recipeType) {
-        return switch (recipeType.toString()) {
-            case "gtceu:assembly_line" -> assemblyLine();
-            case "gtceu:distillation_tower" -> distillationTower();
-            case "gtceu:forge_hammer" -> forgeHammer();
-            case "gtceu:lathe" -> lathe();
-            case "gtceu:research_station" -> researchStation();
-            default -> null;
-        };
+        var layout = LAYOUTS.get(recipeType);
+        return (layout == null) ? null : layout.get();
     }
 
-    private static UIElement place(UIElement element, int x, int y, int width, int height) {
+    static UIElement place(UIElement element, int x, int y, int width, int height) {
         return element.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).left(x).top(y).width(width)
                 .height(height));
     }
@@ -52,11 +58,11 @@ public final class CustomRecipeTypeUIs {
         return place(new UIElement(), x, y, width, height);
     }
 
-    private static UIElement image(int x, int y, int width, int height, IGuiTexture texture) {
+    static UIElement image(int x, int y, int width, int height, IGuiTexture texture) {
         return place(new UIElement(), x, y, width, height).style(style -> style.backgroundTexture(texture));
     }
 
-    private static UIElement itemSlot(String id, int x, int y, @Nullable IGuiTexture background) {
+    static UIElement itemSlot(String id, int x, int y, @Nullable IGuiTexture background) {
         var slot = new ItemSlot();
         slot.setId(id);
         place(slot, x, y, 18, 18);
@@ -66,7 +72,7 @@ public final class CustomRecipeTypeUIs {
         return slot;
     }
 
-    private static UIElement fluidSlot(String id, int x, int y, @Nullable IGuiTexture background) {
+    static UIElement fluidSlot(String id, int x, int y, @Nullable IGuiTexture background) {
         var slot = new FluidSlot();
         slot.slotStyle(style -> style.fillDirection(FillDirection.ALWAYS_FULL));
         slot.setId(id);
@@ -179,60 +185,60 @@ public final class CustomRecipeTypeUIs {
                         FillDirection.LEFT_TO_RIGHT));
         root.addChild(e1);
         var e2 = fluidSlot("fluid_in_0", 16, 39,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_1.png")));
         root.addChild(e2);
         var e3 = group(-12, -5, 19, 17);
         var e4 = fluidSlot("fluid_out_9", 90, 8,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_2.png")));
         e3.addChild(e4);
         var e5 = fluidSlot("fluid_out_10", 108, 8,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_3.png")));
         e3.addChild(e5);
         var e6 = fluidSlot("fluid_out_11", 126, 8,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_4.png")));
         e3.addChild(e6);
         var e7 = fluidSlot("fluid_out_6", 90, 26,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_2.png")));
         e3.addChild(e7);
         var e8 = fluidSlot("fluid_out_7", 108, 26,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_3.png")));
         e3.addChild(e8);
         var e9 = fluidSlot("fluid_out_8", 126, 26,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_4.png")));
         e3.addChild(e9);
         var e10 = fluidSlot("fluid_out_3", 90, 44,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_2.png")));
         e3.addChild(e10);
         var e11 = fluidSlot("fluid_out_4", 108, 44,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_3.png")));
         e3.addChild(e11);
         var e12 = fluidSlot("fluid_out_5", 126, 44,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_4.png")));
         e3.addChild(e12);
         var e13 = fluidSlot("fluid_out_0", 90, 62,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_2.png")));
         e3.addChild(e13);
         var e14 = fluidSlot("fluid_out_1", 108, 62,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_3.png")));
         e3.addChild(e14);
         var e15 = fluidSlot("fluid_out_2", 126, 62,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/fluid_slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/fluid_slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/beaker_overlay_4.png")));
         e3.addChild(e15);
         var e16 = itemSlot("item_out_0", 90, 80,
-                IGuiTexture.group(SpriteTexture.of("ldlib:textures/gui/slot.png").setBorder(1),
+                IGuiTexture.group(SpriteTexture.of("ldlib2:textures/gui/slot.png").setBorder(1),
                         SpriteTexture.of("gtceu:textures/gui/overlay/dust_overlay.png").setColor(0xB2FFFFFF)));
         e3.addChild(e16);
         root.addChild(e3);

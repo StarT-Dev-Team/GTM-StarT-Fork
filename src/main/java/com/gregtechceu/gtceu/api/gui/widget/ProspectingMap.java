@@ -23,7 +23,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.utils.UIElementProvider;
 import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 import com.lowdragmc.lowdraglib2.utils.search.IResultHandler;
 
 import net.minecraft.client.resources.language.I18n;
@@ -90,8 +92,8 @@ public class ProspectingMap extends UIElement {
         layout(layout -> layout.flexDirection(FlexDirection.ROW).gapAll(2).widthPercent(100).heightPercent(100));
 
         var mapFrame = new UIElement();
-        mapFrame.layout(layout -> layout.width(imageSize + 8).heightPercent(100).alignItems(AlignItems.CENTER)
-                .paddingAll(4));
+        mapFrame.layout(layout -> layout.width(imageSize + 6).height(imageSize + 6)
+                .alignSelf(AlignItems.CENTER).paddingAll(3));
         mapFrame.style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
         mapView.layout(layout -> layout.width(imageSize).height(imageSize));
         mapView.addEventListener(UIEvents.HOVER_TOOLTIPS, this::onHoverTooltips);
@@ -118,6 +120,9 @@ public class ProspectingMap extends UIElement {
                 ProspectingMap.this.search(word, find);
             }
         });
+        search.setCandidateUIProvider(UIElementProvider.text(value -> value == null ?
+                Component.translatable("text_field.empty") :
+                Component.translatable(mode.getDescriptionId(value))));
         search.layout(layout -> layout.widthPercent(100).height(18));
         itemList.layout(layout -> layout.widthPercent(100).flex(1));
         side.addChildren(search, itemList);
@@ -302,6 +307,7 @@ public class ProspectingMap extends UIElement {
                 player.level().dimension(),
                 clickedItem.position.getX(), clickedItem.position.getY(), clickedItem.position.getZ());
         player.displayClientMessage(Component.translatable("behavior.prospector.added_waypoint", veinName), false);
+        UISoundUtils.playButtonClickSound();
     }
 
     @Nullable

@@ -191,8 +191,8 @@ public class DualHatchPartMachine extends ItemBusPartMachine {
             var slot = new BlockableFluidSlot();
             slot.setIsBlocked(this::isLocked);
             slot.bind(tank.getStorages()[i], 0);
-            slot.setAllowClickFilled(canPut);
-            slot.setAllowClickDrained(true);
+            slot.setAllowClickFilled(true);
+            slot.setAllowClickDrained(canPut);
             slot.style(style -> style.backgroundTexture(GuiTextures.FLUID_SLOT));
             fluids.addChild(slot);
         }
