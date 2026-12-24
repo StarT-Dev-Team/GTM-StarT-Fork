@@ -280,8 +280,8 @@ public class ReactorRecipes {
                 .circuitMeta(1)
                 .inputFluids(Water.getFluid(1000))
                 .inputFluids(Chlorine.getFluid(2000))
-                .outputFluids(DilutedHydrochloricAcid.getFluid(1000))
                 .outputFluids(HypochlorousAcid.getFluid(1000))
+                .outputFluids(HydrochloricAcid.getFluid(1000))
                 .duration(120).EUt(VA[LV]).save(provider);
 
         CHEMICAL_RECIPES.recipeBuilder("dimethylhydrazine_from_dimethylamine")

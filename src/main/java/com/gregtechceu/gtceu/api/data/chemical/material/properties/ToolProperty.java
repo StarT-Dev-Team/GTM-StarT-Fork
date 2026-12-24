@@ -211,6 +211,7 @@ public class ToolProperty implements IMaterialProperty {
                     KNIFE,
                     BUTCHERY_KNIFE,
                     // PLUNGER,
+                    // SHEARS,
                     DRILL_LV,
                     DRILL_MV,
                     DRILL_HV,
