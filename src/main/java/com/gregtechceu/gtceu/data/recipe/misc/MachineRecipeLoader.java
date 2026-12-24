@@ -1362,6 +1362,7 @@ public class MachineRecipeLoader {
                 .save(provider);
 
         BLAST_RECIPES.recipeBuilder("blast_silicon_dioxide").duration(240).EUt(VA[MV]).blastFurnaceTemp(2273)
+                .circuitMeta(2)
                 .inputItems(dust, SiliconDioxide, 3)
                 .inputItems(dust, Carbon, 2)
                 .outputItems(ingotHot, Silicon)
