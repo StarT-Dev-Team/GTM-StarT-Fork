@@ -11,7 +11,7 @@ public class REIIcons {
         return (graphics, bounds, mouseX, mouseY, delta) -> {
             if (texture == null) return;
             texture.draw(graphics, mouseX, mouseY, bounds.getX(), bounds.getY(), bounds.getWidth(),
-                    bounds.getWidth(), delta);
+                    bounds.getHeight(), delta);
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
         };

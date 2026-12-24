@@ -99,7 +99,8 @@ public class ProspectorScannerBehavior implements IItemUIFactory, IInteractionIt
         var map = new ProspectingMap(entityPlayer, radius, mode, 1);
 
         var root = UITemplate.panel();
-        root.layout(layout -> layout.width(332).height(200).paddingAll(4));
+        int height = Math.max(158, (radius * 2 - 1) * 16 + 14);
+        root.layout(layout -> layout.width(332).height(height).paddingAll(4));
         map.layout(layout -> layout.widthPercent(100).heightPercent(100));
         root.addChild(map);
 

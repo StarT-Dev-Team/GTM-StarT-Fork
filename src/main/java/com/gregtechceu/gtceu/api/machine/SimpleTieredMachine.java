@@ -428,8 +428,8 @@ public class SimpleTieredMachine extends WorkableTieredMachine
             slot.slotStyle(style -> style.slotOverlay(GuiTextures.INT_CIRCUIT_OVERLAY));
             return slot;
         }, (slot, machine) -> {
-            slot.setCircuitInventory(machine.circuitInventory.storage);
             slot.setCircuitMachine(machine);
+            slot.setCircuitInventory(machine.circuitInventory.storage);
             var tooltips = LangHandler.getMultiLang("gtceu.gui.configurator_slot.tooltip").toArray(Component[]::new);
             slot.style(style -> style.tooltips(tooltips));
         });
