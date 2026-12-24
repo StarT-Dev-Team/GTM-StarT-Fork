@@ -106,7 +106,8 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
 
         var slot = new ItemSlot()
                 .bind(new ItemHandlerSlot(circuitSlot, 0).setCanPlace(stack -> !ghost).setCanTake(player -> !ghost));
-        slot.getStyle().backgroundTexture(IGuiTexture.group(GuiTextures.SLOT, GuiTextures.INT_CIRCUIT_OVERLAY));
+        slot.getStyle().backgroundTexture(GuiTextures.SLOT);
+        slot.slotStyle(style -> style.slotOverlay(GuiTextures.INT_CIRCUIT_OVERLAY).showSlotOverlayOnlyEmpty(true));
 
         if (ghost) {
             slot.addServerEventListener(UIEvents.MOUSE_DOWN, event -> circuitSlot.setStackInSlot(0, ItemStack.EMPTY));
