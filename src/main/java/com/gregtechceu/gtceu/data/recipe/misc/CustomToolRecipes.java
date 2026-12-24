@@ -5,11 +5,9 @@ import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.cover.filter.ItemFilter;
 import com.gregtechceu.gtceu.api.cover.filter.SimpleItemFilter;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
-import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
-import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.recipe.ToolHeadReplaceRecipe;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
@@ -21,12 +19,10 @@ import com.gregtechceu.gtceu.utils.ToolItemHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.block.Blocks;
 
 import com.tterrag.registrate.util.entry.ItemEntry;
 import it.unimi.dsi.fastutil.ints.Int2ReferenceArrayMap;
@@ -130,7 +126,6 @@ public final class CustomToolRecipes {
 
     private static void registerCustomToolRecipes(@NotNull Consumer<FinishedRecipe> provider) {
         registerFlintToolRecipes(provider);
-        registerSoftToolRecipes(provider);
         registerElectricRecipes(provider);
 
         SpecialRecipeBuilder.special(ToolHeadReplaceRecipe.SERIALIZER).save(provider,
@@ -140,11 +135,6 @@ public final class CustomToolRecipes {
     private static void registerFlintToolRecipes(@NotNull Consumer<FinishedRecipe> provider) {
         final MaterialEntry flint = new MaterialEntry(TagPrefix.gem, GTMaterials.Flint);
         final ItemStack stick = new ItemStack(Items.STICK);
-
-        addToolRecipe(provider, GTMaterials.Flint, GTToolType.MORTAR, false,
-                " I ", "SIS", "SSS",
-                'I', flint,
-                'S', new ItemStack(Blocks.STONE));
 
         addToolRecipe(provider, GTMaterials.Flint, GTToolType.SWORD, false,
                 "I", "I", "S",
@@ -175,35 +165,6 @@ public final class CustomToolRecipes {
                 "I", "S",
                 'I', flint,
                 'S', stick);
-    }
-
-    private static void registerSoftToolRecipes(@NotNull Consumer<FinishedRecipe> provider) {
-        final ItemStack stick = new ItemStack(Items.STICK);
-
-        for (int i = 0; i < softMaterials.length; i++) {
-            Material material = softMaterials[i];
-
-            if (material.hasProperty(PropertyKey.WOOD)) {
-                // todo allow these 3 to be mirrored
-                VanillaRecipeHelper.addShapedRecipe(provider, String.format("soft_mallet_%s", material.getName()),
-                        ToolHelper.get(GTToolType.SOFT_MALLET, material),
-                        "II ", "IIS", "II ",
-                        'I', ItemTags.PLANKS,
-                        'S', stick);
-            } else {
-                VanillaRecipeHelper.addShapedRecipe(provider, String.format("soft_mallet_%s", material.getName()),
-                        ToolHelper.get(GTToolType.SOFT_MALLET, material),
-                        "II ", "IIS", "II ",
-                        'I', new MaterialEntry(TagPrefix.ingot, material),
-                        'S', stick);
-
-                VanillaRecipeHelper.addShapedRecipe(provider, String.format("plunger_%s", material.getName()),
-                        ToolHelper.getAndSetToolData(GTToolType.PLUNGER, material, 128 * (i << 1), 1, 4F, 0F),
-                        "xPP", " SP", "S f",
-                        'P', new MaterialEntry(TagPrefix.plate, material),
-                        'S', rod);
-            }
-        }
     }
 
     private static void registerElectricRecipes(@NotNull Consumer<FinishedRecipe> provider) {
