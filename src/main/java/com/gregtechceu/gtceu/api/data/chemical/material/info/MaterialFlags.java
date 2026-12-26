@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.info;
 
-import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.IMaterialProperty;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
@@ -37,21 +36,6 @@ public class MaterialFlags {
 
     public boolean verifyFlags(Material material) {
         return flags.stream().allMatch(f -> f.verifyFlagExperimental(material));
-    }
-
-    public void verify(Material material) {
-        Set<MaterialFlag> newFlags = flags.stream()
-                .map(f -> f.verifyFlag(material))
-                .flatMap(Collection::stream)
-                .filter(f -> !flags.contains(f))
-                .collect(Collectors.toSet());
-
-        if (!newFlags.isEmpty()) {
-            GTCEu.LOGGER.warn("[Constraint Testing] Verify had to add flags to material {}: {}",
-                    material.getUnlocalizedName(), newFlags);
-        }
-
-        flags.addAll(newFlags);
     }
 
     public boolean hasFlag(MaterialFlag flag) {

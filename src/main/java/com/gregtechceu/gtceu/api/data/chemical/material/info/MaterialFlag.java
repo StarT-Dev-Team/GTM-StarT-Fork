@@ -11,7 +11,6 @@ import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -22,16 +21,10 @@ public class MaterialFlag implements IMaterialConstraint {
 
     private final String name;
 
-    private final Set<MaterialFlag> requiredFlags;
-    private final Set<MaterialPropertyRequirement> requiredProperties;
     private final Constraint<Material, IMaterialConstraint> constraint;
 
-    private MaterialFlag(String name, Set<MaterialFlag> requiredFlags,
-                         Set<MaterialPropertyRequirement> requiredProperties,
-                         Constraint<Material, IMaterialConstraint> constraint) {
+    private MaterialFlag(String name, Constraint<Material, IMaterialConstraint> constraint) {
         this.name = name;
-        this.requiredFlags = requiredFlags;
-        this.requiredProperties = requiredProperties;
         this.constraint = constraint;
         FLAG_REGISTRY.add(this);
     }
@@ -65,36 +58,6 @@ public class MaterialFlag implements IMaterialConstraint {
         return true;
     }
 
-    protected Set<MaterialFlag> verifyFlag(Material material) {
-        requiredProperties.forEach(requirement -> {
-            if (!requirement.verifyConstraint(material)) {
-                GTCEu.LOGGER.warn("Material {} does not have required property {} for flag {}!",
-                        material.getUnlocalizedName(), requirement.toString(), this.name);
-            }
-        });
-
-        Set<MaterialFlag> thisAndDependencies = new HashSet<>(requiredFlags);
-        requiredFlags.stream()
-                .map(f -> f.verifyFlag(material))
-                .forEach(thisAndDependencies::addAll);
-
-        boolean wrong = thisAndDependencies.stream().anyMatch(f -> !material.hasFlag(f));
-
-        if (wrong) {
-            Set<MaterialFlag> extraFlags = thisAndDependencies.stream()
-                    .filter(f -> !material.hasFlag(f))
-                    .collect(Collectors.toSet());
-
-            GTCEu.LOGGER.warn("""
-                    [Constraint Testing] Dependencies for material {} have additional flags
-                    These are: {}
-                    The constraint is {} for the flag {}""",
-                    material.getUnlocalizedName(), extraFlags, constraint, this.name);
-        }
-
-        return thisAndDependencies;
-    }
-
     @Override
     public String toString() {
         return this.name;
@@ -121,8 +84,6 @@ public class MaterialFlag implements IMaterialConstraint {
 
         final String name;
 
-        final Set<MaterialFlag> requiredFlags = new ObjectOpenHashSet<>();
-        final Set<MaterialPropertyRequirement> requiredProperties = new ObjectOpenHashSet<>();
         final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
                 new ObjectOpenHashSet<>());
 
@@ -133,7 +94,7 @@ public class MaterialFlag implements IMaterialConstraint {
         // This method is kept to avoid breaking any legacy code
         @Deprecated
         public Builder requireFlags(MaterialFlag... flags) {
-            requiredFlags.addAll(Arrays.asList(flags));
+            this.requireAllFlags(flags);
             return this;
         }
 
@@ -141,7 +102,6 @@ public class MaterialFlag implements IMaterialConstraint {
             constraint.addPart(new ConstraintAtom<>(flag));
             if (!flag.constraint.isEmpty()) constraint.mergeConstraint(flag.constraint);
 
-            requiredFlags.add(flag);
             return this;
         }
 
@@ -159,8 +119,6 @@ public class MaterialFlag implements IMaterialConstraint {
                 }
             }
             constraint.addPart(subConstraint);
-
-            requiredFlags.addAll(Arrays.asList(flags));
             return this;
         }
 
@@ -169,8 +127,6 @@ public class MaterialFlag implements IMaterialConstraint {
                 if (!flag.constraint.isEmpty()) constraint.addParts(flag.constraint.getParts());
                 constraint.addPart(new ConstraintAtom<>(flag));
             }
-
-            requiredFlags.addAll(Arrays.asList(flags));
             return this;
         }
 
@@ -188,8 +144,6 @@ public class MaterialFlag implements IMaterialConstraint {
                 }
             }
             constraint.addPart(subConstraint);
-
-            requiredFlags.addAll(Arrays.asList(flags));
             return this;
         }
 
@@ -197,16 +151,11 @@ public class MaterialFlag implements IMaterialConstraint {
         @Deprecated
         public Builder requireProps(PropertyKey<?>... propertyKeys) {
             for (PropertyKey<?> p : propertyKeys) constraint.addPart(new ConstraintAtom<>(p));
-
-            Arrays.asList(propertyKeys).forEach(p -> requiredProperties
-                    .add(new MaterialPropertyRequirement(Set.of(p), Relation.SINGLE)));
             return this;
         }
 
         public Builder requireProp(PropertyKey<?> propertyKey) {
             constraint.addPart(new ConstraintAtom<>(propertyKey));
-
-            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKey), Relation.SINGLE));
             return this;
         }
 
@@ -215,15 +164,11 @@ public class MaterialFlag implements IMaterialConstraint {
                     new ObjectOpenHashSet<>());
             for (PropertyKey<?> p : propertyKeys) subConstraint.addPart(new ConstraintAtom<>(p));
             constraint.addPart(subConstraint);
-
-            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKeys), Relation.OR));
             return this;
         }
 
         public Builder requireAllProps(PropertyKey<?>... propertyKeys) {
             for (PropertyKey<?> p : propertyKeys) constraint.addPart(new ConstraintAtom<>(p));
-
-            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKeys), Relation.AND));
             return this;
         }
 
@@ -232,8 +177,6 @@ public class MaterialFlag implements IMaterialConstraint {
                     new ObjectOpenHashSet<>());
             for (PropertyKey<?> p : propertyKeys) subConstraint.addPart(new ConstraintAtom<>(p));
             constraint.addPart(subConstraint);
-
-            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKeys), Relation.XOR));
             return this;
         }
 
@@ -244,11 +187,7 @@ public class MaterialFlag implements IMaterialConstraint {
         }
 
         public MaterialFlag build() {
-            // GTCEu.LOGGER.info("""
-            // [Constraint testing] for {}:
-            // required properties: {}
-            // constraint: {}""", name, requiredProperties, constraint);
-            return new MaterialFlag(name, requiredFlags, requiredProperties, constraint);
+            return new MaterialFlag(name, constraint);
         }
     }
 }

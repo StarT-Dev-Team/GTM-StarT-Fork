@@ -141,10 +141,6 @@ public class Material implements Comparable<Material>, IConstrainable<IMaterialC
         this.flags = flags;
         this.properties.setMaterial(this);
 
-        this.properties.verify();
-        this.flags.addNecessaryFlags();
-        this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
-
         verifyMaterial();
     }
 
@@ -186,7 +182,7 @@ public class Material implements Comparable<Material>, IConstrainable<IMaterialC
         if (!GTCEuAPI.materialManager.canModifyMaterials())
             throw new IllegalStateException("Cannot add flag to material when registry is frozen!");
 
-        this.flags.addFlags(flags).verify(this);
+        this.flags.addFlags(flags);
         this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
     }
 
@@ -558,11 +554,13 @@ public class Material implements Comparable<Material>, IConstrainable<IMaterialC
     }
 
     public void verifyMaterial() {
-        if (!flags.verifyFlags(this))
-            GTCEu.LOGGER.warn("[Constraint testing] Verification for material {} failed", this.getUnlocalizedName());
+        this.properties.verify();
+        this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
 
-        properties.verify();
-        flags.verify(this);
+        if (!flags.verifyFlags(this))
+            GTCEu.LOGGER.warn("Verification for material {} failed, make sure no properties or flags are missing",
+                    this.getUnlocalizedName());
+
         this.chemicalFormula = calculateChemicalFormula();
         calculateDecompositionType();
     }
@@ -1902,7 +1900,8 @@ public class Material implements Comparable<Material>, IConstrainable<IMaterialC
                 properties.removeProperty(HAZARD);
             }
 
-            var mat = new Material(materialInfo, properties, flags);
+            this.flags.addNecessaryFlags();
+            Material mat = new Material(materialInfo, properties, flags);
             if (!itemTags.isEmpty()) {
                 mat.setItemTags(itemTags);
             }
