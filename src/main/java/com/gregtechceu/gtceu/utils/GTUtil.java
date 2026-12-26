@@ -236,6 +236,10 @@ public class GTUtil {
         return getOCTierByVoltage(voltage);
     }
 
+    public static byte getTierByStress(double stress) {
+        return (stress > 0) ? getTierByVoltage((long) Math.ceil(stress / 64.0)) : GTValues.ULV;
+    }
+
     public static byte getOCTierByVoltage(long voltage) {
         if (voltage <= GTValues.V[GTValues.ULV]) {
             return GTValues.ULV;

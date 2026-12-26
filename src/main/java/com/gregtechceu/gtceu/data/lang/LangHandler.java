@@ -36,10 +36,12 @@ public class LangHandler {
         provider.add("recipe.capability.eu.name", "GTCEu Energy");
         provider.add("recipe.capability.fluid.name", "Fluid");
         provider.add("recipe.capability.item.name", "Item");
+        provider.add("recipe.capability.su.name", "Create Stress");
         multiLang(provider, "gtceu.oc.tooltip", "Min: %s", "Left click to increase the OC",
                 "Right click to decrease the OC", "Middle click to reset the OC",
                 "Hold Shift to change by Perfect OC", "Hold Alt to use Perfect OC at the current tier");
 
+        provider.add("recipe.condition.rpm.tooltip", "RPM: %s");
         provider.add("recipe.condition.thunder.tooltip", "Thunder Level: %d");
         provider.add("recipe.condition.rain.tooltip", "Rain Level: %d");
         provider.add("recipe.condition.dimension.tooltip", "Dimension: %s");
@@ -960,6 +962,8 @@ public class LangHandler {
         provider.add("gtceu.universal.tooltip.amperage_in_out_till", "§eAmperage IN/OUT up to: §f%dA");
         provider.add("gtceu.universal.tooltip.energy_storage_capacity", "§cEnergy Capacity: §r%s");
         provider.add("gtceu.universal.tooltip.energy_tier_range", "§aAllowed Voltage Tiers: §f%s §f- %s");
+        provider.add("gtceu.universal.tooltip.stress_in", "§aStress Impact: §f%s SU/RPM (up to %s SU)");
+        provider.add("gtceu.universal.tooltip.stress_out", "§aStress Capacity: §f%s SU/RPM (up to %s SU)");
         provider.add("gtceu.universal.tooltip.item_storage_capacity", "§6Item Slots: §f%d");
         provider.add("gtceu.universal.tooltip.item_storage_total", "§6Item Capacity: §f%d items");
         provider.add("gtceu.universal.tooltip.item_stored", "§dItem Stored: §f%s, %d items");
@@ -1031,6 +1035,8 @@ public class LangHandler {
         provider.add("gtceu.recipe.scan_for_research", "Scan for Assembly Line");
         provider.add("gtceu.recipe.computation_per_tick", "Min. Computation: %s CWU/t");
         provider.add("gtceu.recipe.total_computation", "Computation: %s CWU");
+        provider.add("gtceu.recipe.stress_in", "Min. Stress IN: %s SU");
+        provider.add("gtceu.recipe.stress_out", "Stress OUT: %s SU");
         provider.add("gtceu.recipe.byproduct_tier", "Byproducts from %s§r+");
         provider.add("gtceu.recipe.layered.step", "Step %s");
         provider.add("gtceu.fluid.click_to_fill",

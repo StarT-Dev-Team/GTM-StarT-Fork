@@ -27,6 +27,9 @@ public class RecipeLogicLang {
     private static void initModifierLang(RegistrateLangProvider provider) {
         provider.add("gtceu.recipe_modifier.default_fail", "Recipe Modifier Fail");
         provider.add("gtceu.recipe_modifier.insufficient_voltage", "Voltage Tier Too Low");
+        provider.add("gtceu.recipe_modifier.insufficient_kinetic_tier", "Kinetic Tier Too Low");
+        provider.add("gtceu.recipe_modifier.mismatched_kinetic_rpm",
+                "Kinetic Input Boxes must have identical RPM");
         provider.add("gtceu.recipe_modifier.insufficient_eu_to_start_recipe",
                 "Insufficient Energy to Start the Recipe");
         provider.add("gtceu.recipe_modifier.insufficient_eu_to_start_fusion",

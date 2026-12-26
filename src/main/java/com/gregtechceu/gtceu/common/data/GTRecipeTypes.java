@@ -3,6 +3,7 @@ package com.gregtechceu.gtceu.common.data;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
@@ -15,6 +16,7 @@ import com.gregtechceu.gtceu.api.sound.ExistingSoundEntry;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.FusionReactorMachine;
 import com.gregtechceu.gtceu.common.machine.trait.customlogic.*;
 import com.gregtechceu.gtceu.common.recipe.condition.AdjacentFluidCondition;
+import com.gregtechceu.gtceu.common.recipe.condition.RPMCondition;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.gregtechceu.gtceu.integration.kjs.GTRegistryInfo;
@@ -27,9 +29,12 @@ import com.gregtechceu.gtceu.integration.xei.widgets.GTCrackingRecipeWidget;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTPyrolyseRecipeWidget;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 import com.gregtechceu.gtceu.utils.GTMath;
+import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.ResearchManager;
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
 
 import net.minecraft.core.HolderSet;
@@ -43,7 +48,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fml.ModLoader;
 
+import com.simibubi.create.AllBlocks;
 import dev.vfyjxf.taffy.style.TaffyPosition;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,6 +65,7 @@ public class GTRecipeTypes {
     public static final String GENERATOR = "generator";
     public static final String MULTIBLOCK = "multiblock";
     public static final String DUMMY = "dummy";
+    public static final String KINETIC = "kinetic";
 
     static {
         GTRegistries.RECIPE_TYPES.unfreeze();
@@ -695,6 +703,9 @@ public class GTRecipeTypes {
     public static final GTRecipeType DUMMY_RECIPES = register("dummy", DUMMY)
             .setXEIVisible(false);
 
+    @Nullable
+    public static GTRecipeType CREATE_MIXER_RECIPES;
+
     public static GTRecipeType register(String name, String group, RecipeType<?>... proxyRecipes) {
         var recipeType = new GTRecipeType(GTCEu.id(name), group, proxyRecipes);
         GTRegistries.register(BuiltInRegistries.RECIPE_TYPE, recipeType.registryName, recipeType);
@@ -705,6 +716,40 @@ public class GTRecipeTypes {
 
     public static void init() {
         GCYMRecipeTypes.init();
+        if (GTCEu.Mods.isCreateLoaded()) {
+            CREATE_MIXER_RECIPES = register("create_mixer", KINETIC).setMaxIOSize(6, 1, 2, 1)
+                    .setSlotOverlay(false, false, GuiTextures.DUST_OVERLAY)
+                    .setSlotOverlay(true, false, GuiTextures.DUST_OVERLAY)
+                    .setProgressBar(GuiTextures.PROGRESS_BAR_MIXER, LEFT_TO_RIGHT)
+                    .setSound(GTSoundEntries.MIXER)
+                    .setMaxTooltips(4)
+                    .setUiBuilder((recipe, group) -> {
+                        for (RecipeCondition condition : recipe.conditions) {
+                            if (condition instanceof RPMCondition) {
+                                var jeiSize = recipe.recipeType.getRecipeUI().getJEISize();
+                                var shaftLeft = jeiSize.width - 30;
+                                var shaftTop = jeiSize.height - 30;
+                                var shaft = new ItemSlot().setItem(AllBlocks.SHAFT.asStack());
+                                shaft.xeiRecipeIngredient(IngredientIO.CATALYST);
+                                shaft.layout(l -> l.positionType(TaffyPosition.ABSOLUTE).left(shaftLeft).top(shaftTop));
+                                group.addChild(shaft);
+                                break;
+                            }
+                        }
+                    });
+
+            MIXER_RECIPES.onRecipeBuild((builder, provider) -> {
+                int recipeTier = Math.max(GTValues.LV, GTUtil.getTierByVoltage(builder.EUt().getTotalEU()));
+                var kineticBuilder = CREATE_MIXER_RECIPES.copyFrom(builder);
+                kineticBuilder.tickInput.remove(EURecipeCapability.CAP);
+                kineticBuilder.tickOutput.remove(EURecipeCapability.CAP);
+                kineticBuilder
+                        .duration(Math.max((builder.duration / 2), 1))
+                        .inputStress(GTValues.V[recipeTier] * 64f)
+                        .rpm(64)
+                        .save(provider);
+            });
+        }
         if (GTCEu.Mods.isKubeJSLoaded()) {
             GTRegistryInfo.registerFor(GTRegistries.RECIPE_TYPES.getRegistryName());
         }

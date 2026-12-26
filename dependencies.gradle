@@ -80,6 +80,9 @@ dependencies {
     modLocalRuntime(forge.spark)
     modLocalRuntime(forge.modernfix)
     modLocalRuntime(forge.kotlinforforge)
+    modLocalRuntime(forge.ponder)
+    modLocalRuntime(variantOf(forge.create) { classifier("slim") })
+    modLocalRuntime(forge.flywheel.forge)
 
     // Runtime Recipe Viewers - uncomment whichever one you want to use //
     modLocalRuntime(forge.emi)
@@ -118,8 +121,4 @@ dependencies {
     modExtraLocalRuntime(forge.bookshelf)
 
 //    modExtraLocalRuntime(forge.observable)
-
-    modExtraLocalRuntime(forge.ponder)
-    modExtraLocalRuntime(variantOf(forge.create) { classifier("slim") })
-    modExtraLocalRuntime(forge.flywheel.forge)
 }

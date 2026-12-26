@@ -94,4 +94,8 @@ public class DynamicRenderHelper {
     public static DynamicRender<?, ?> createCentralMonitorRender() {
         return new CentralMonitorRender();
     }
+
+    public static DynamicRender<?, ?> createSplitShaftRender() {
+        return new SplitShaftRender();
+    }
 }

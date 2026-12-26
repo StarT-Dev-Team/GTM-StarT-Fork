@@ -1,8 +1,17 @@
 package com.gregtechceu.gtceu.data.lang;
 
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.common.data.machines.GTMachineUtils;
+
 import com.tterrag.registrate.providers.RegistrateLangProvider;
 
+import java.util.Locale;
+
+import static com.gregtechceu.gtceu.api.GTValues.VLVH;
+import static com.gregtechceu.gtceu.api.GTValues.VLVT;
 import static com.gregtechceu.gtceu.data.lang.LangHandler.*;
+import static com.gregtechceu.gtceu.utils.FormattingUtil.toEnglishName;
 
 public class MachineLang {
 
@@ -759,6 +768,30 @@ public class MachineLang {
         provider.add("gtceu.machine.energy_hatch.output_hi_amp.tooltip",
                 "Multiple Ampere Energy Output for Multiblocks");
         provider.add("gtceu.machine.substation_hatch.output.tooltip", "Energy Output for the Power Substation");
+        provider.add("gtceu.machine.kinetic_input_box.tooltip", "Kinetic Stress Input for Multiblocks");
+        provider.add("gtceu.machine.kinetic_output_box.tooltip", "Kinetic Stress Output for Multiblocks");
+        provider.add("gtceu.machine.lv_kinetic_mixer.tooltip", "§7Will it Blend with Rotational Force?");
+        provider.add("gtceu.machine.mv_kinetic_mixer.tooltip", "§7Will it Blend with Rotational Force?");
+        provider.add("gtceu.machine.hv_kinetic_mixer.tooltip", "§7Will it Blend with Rotational Force?");
+        provider.add("gtceu.machine.ev_kinetic_mixer.tooltip", "§7Will it Blend with Rotational Force?");
+        if (!GTCEu.Mods.isCreateLoaded()) {
+            for (int tier : GTValues.tiersBetween(GTValues.ULV, GTValues.EV)) {
+                String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
+                provider.add("block.gtceu.%s_kinetic_input_box".formatted(tierName),
+                        "%s %s %s".formatted(VLVH[tier], toEnglishName("kinetic_input_box"), VLVT[tier]));
+                provider.add("block.gtceu.%s_kinetic_output_box".formatted(tierName),
+                        "%s %s %s".formatted(VLVH[tier], toEnglishName("kinetic_output_box"), VLVT[tier]));
+            }
+            for (int tier : GTMachineUtils.LOW_TIERS) {
+                String tierName = GTValues.VN[tier].toLowerCase(Locale.ROOT);
+                provider.add("block.gtceu.%s_kinetic_mixer".formatted(tierName),
+                        "%s %s %s".formatted(VLVH[tier], toEnglishName("kinetic_mixer"), VLVT[tier]));
+                for (int amp : new int[] { 2, 8, 16, 32 }) {
+                    provider.add("block.gtceu.%s_electric_gear_box_%da".formatted(tierName, amp),
+                            "%s %s %s".formatted(VLVH[tier], "Electric Gearbox %dA".formatted(amp), VLVT[tier]));
+                }
+            }
+        }
 
         // ME parts
         provider.add("gtceu.machine.me.item_export.tooltip", "§7Stores items in the ME network.");
