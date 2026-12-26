@@ -20,9 +20,8 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.item.TurbineRotorBehaviour;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.RotorHolderPartMachine;
 
-import com.lowdragmc.lowdraglib.utils.BlockInfo;
-import com.lowdragmc.lowdraglib.utils.ItemStackKey;
-import com.lowdragmc.lowdraglib.utils.TrackedDummyWorld;
+import com.lowdragmc.lowdraglib2.utils.data.BlockInfo;
+import com.lowdragmc.lowdraglib2.utils.virtuallevel.TrackedDummyWorld;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -106,7 +105,7 @@ public class MBPattern {
 
             if (level != null) {
                 level.addBlocks(this.blockMap);
-                level.setInnerBlockEntity(controllerBase.self().holder.getSelf());
+                level.setBlockEntity(controllerBase.self().holder.getSelf());
             }
 
             recalculateBounds();
@@ -202,17 +201,7 @@ public class MBPattern {
     }
 
     private void rebuildParts() {
-        Map<ItemStackKey, PartInfo> drops = PartInfo.gather(this.blockMap);
-        Comparator<PartInfo> order = Comparator
-                .comparingInt((PartInfo p) -> p.isController ? 0 : 1)
-                .thenComparingInt(p -> p.isTile ? 0 : 1)
-                .thenComparing((a, b) -> Integer.compare(b.blockId, a.blockId))
-                .thenComparing((a, b) -> Integer.compare(b.amount, a.amount));
-        this.parts = drops.values().stream()
-                .sorted(order)
-                .map(PartInfo::getItemStack)
-                .filter(list -> !list.isEmpty())
-                .collect(java.util.stream.Collectors.toList());
+        this.parts = PartInfo.toSortedStacks(PartInfo.gather(this.blockMap).values());
     }
 
     public void recalculateBounds() {

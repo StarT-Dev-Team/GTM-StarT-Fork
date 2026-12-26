@@ -2,6 +2,7 @@ package com.gregtechceu.gtceu.api.machine.trait;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.machine.WorkableTieredMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -240,5 +242,31 @@ public class RecipeLogicTest {
                     "Crafting items in same bus failed, expected STONE but was " +
                             busHolder.outputBus1.getInventory().getStackInSlot(0).getDisplayName());
         });
+    }
+
+    // Test for a machine keeping its contents when its saved recipe can't be read back.
+    @GameTest(template = "singleblock_charged_cr", batch = "RecipeLogic")
+    public static void unreadableSavedRecipeKeepsMachineTest(GameTestHelper helper) {
+        BlockEntity holder = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        WorkableTieredMachine machine = (WorkableTieredMachine) getMetaMachine(holder);
+        machine.setRecipeType(CR_RECIPE_TYPE);
+        machine.importItems.setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 16));
+        machine.getRecipeLogic().findAndHandleRecipe();
+        helper.assertTrue(machine.getRecipeLogic().getLastRecipe() != null, "Machine didn't start a recipe");
+
+        CompoundTag tag = holder.saveWithFullMetadata();
+        CompoundTag savedRecipe = tag.getCompound("managed").getCompound("recipeLogic").getCompound("lastRecipe");
+        helper.assertTrue(savedRecipe.contains("recipe"), "Machine didn't save its recipe");
+        savedRecipe.put("recipe", new CompoundTag());
+
+        BlockEntity loaded = BlockEntity.loadStatic(holder.getBlockPos(), holder.getBlockState(), tag);
+        helper.assertTrue(loaded != null, "Machine was discarded because of its saved recipe");
+        WorkableTieredMachine loadedMachine = (WorkableTieredMachine) getMetaMachine(loaded);
+        helper.assertTrue(loadedMachine.getRecipeLogic().getLastRecipe() == null, "Unreadable recipe was kept");
+        helper.assertTrue(
+                TestUtils.isItemStackEqual(loadedMachine.importItems.getStackInSlot(0),
+                        machine.importItems.getStackInSlot(0)),
+                "Machine lost its items");
+        helper.succeed();
     }
 }

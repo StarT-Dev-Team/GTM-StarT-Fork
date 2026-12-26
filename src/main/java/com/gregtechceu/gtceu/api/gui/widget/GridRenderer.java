@@ -153,8 +153,8 @@ public class GridRenderer {
         PoseStack poseStack = new PoseStack();
 
         float guiScale = (float) Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale());
-        float minorWidth = Math.max(3.0f, guiScale * 1.25f);
-        float majorWidth = Math.max(5.0f, guiScale * 2.25f);
+        float minorWidth = Math.max(1.0f, guiScale * 0.4f);
+        float majorWidth = Math.max(1.5f, guiScale * 0.75f);
 
         // grid lines
         if (!gridLines.isEmpty()) {
