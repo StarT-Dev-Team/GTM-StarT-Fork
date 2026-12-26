@@ -65,6 +65,7 @@
         "ae2.AEProcessingPatternMixin",
         "ae2.EmiUseCraftingRecipeHandlerMixin",
         "ae2.PatternProviderLogicMixin",
+        "create.RotationPropagatorMixin",
         "emi.EmiRecipeFillerMixin",
         "emi.FillRecipePacketMixin",
         "emi.FluidEmiStackMixin",

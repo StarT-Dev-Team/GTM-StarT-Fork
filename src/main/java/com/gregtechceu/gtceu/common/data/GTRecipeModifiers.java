@@ -4,6 +4,7 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.ICoilType;
 import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
 import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.data.medicalcondition.MedicalCondition;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IOverclockMachine;
@@ -21,8 +22,11 @@ import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
 import com.gregtechceu.gtceu.api.recipe.modifier.ParallelLogic;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 import com.gregtechceu.gtceu.common.capability.EnvironmentalHazardSavedData;
+import com.gregtechceu.gtceu.common.machine.kinetic.IKineticMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.FusionReactorMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.KineticPartMachine;
 import com.gregtechceu.gtceu.common.recipe.condition.EUToStartCondition;
+import com.gregtechceu.gtceu.common.recipe.condition.RPMCondition;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
@@ -30,8 +34,10 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -111,6 +117,12 @@ public class GTRecipeModifiers {
             GTRecipeModifiers::consumeEuToStart);
     public static final RecipeModifier FUSION_OVERCLOCK = new IdentifiedRecipeModifier("fusion_overclock",
             FusionReactorMachine::recipeModifier);
+    public static final RecipeModifier KINETIC_RPM_SPEED = new IdentifiedRecipeModifier("kinetic_rpm_speed",
+            GTRecipeModifiers::kineticRpmSpeed);
+    public static final RecipeModifier KINETIC_SU_PARALLEL = new IdentifiedRecipeModifier("kinetic_su_parallel",
+            GTRecipeModifiers::kineticSuParallel);
+    public static final RecipeModifier KINETIC_STANDARD = new IdentifiedRecipeModifier("kinetic_standard",
+            GTRecipeModifiers::kineticStandard);
 
     /**
      * Recipe Modifier for <b>Parallel Multiblock Machines</b> - can be used as a valid {@link RecipeModifier}
@@ -424,6 +436,161 @@ public class GTRecipeModifiers {
         }
 
         return ModifierFunction.IDENTITY;
+    }
+
+    public static float getReferenceRPM(@NotNull GTRecipe recipe) {
+        var conditions = recipe.conditions;
+        for (int i = 0; i < conditions.size(); i++) {
+            if (conditions.get(i) instanceof RPMCondition rpmCondition && !rpmCondition.isReverse() &&
+                    rpmCondition.getRpm() > 0f) {
+                return rpmCondition.getRpm();
+            }
+        }
+        return 64.0f;
+    }
+
+    /**
+     * @param tier the tier of the machine, or of the highest tier Kinetic Input Box for multiblocks.
+     *             {@code -1} if there is no kinetic input
+     */
+    public record KineticInputInfo(float rpm, float totalTorque, float availableSU, int tier, boolean mismatched) {
+
+        public static final KineticInputInfo EMPTY = new KineticInputInfo(0f, 0f, 0f, -1, false);
+        public static final KineticInputInfo MISMATCHED = new KineticInputInfo(0f, 0f, 0f, -1, true);
+    }
+
+    public static KineticInputInfo getKineticInputInfo(@NotNull MetaMachine machine) {
+        if (machine instanceof IKineticMachine kineticMachine) {
+            float rpm = Math.min(256.0f, kineticMachine.getKineticSpeed());
+            boolean isInput = !kineticMachine.getKineticDefinition().isSource();
+            return new KineticInputInfo(rpm, isInput ? kineticMachine.getKineticTorque() : 0f,
+                    isInput ? kineticMachine.getAvailableSU() : 0f, machine.getDefinition().getTier(), false);
+        }
+
+        if (machine instanceof IMultiController controller && controller.isFormed()) {
+            var parts = controller.getParts();
+            float expectedRpm = -1f;
+            float totalTorque = 0f;
+            float totalSU = 0f;
+            int tier = -1;
+            for (int i = 0; i < parts.size(); i++) {
+                if (parts.get(i) instanceof KineticPartMachine part &&
+                        part.getStressTrait().getHandlerIO() == IO.IN) {
+                    float speed = part.getKineticSpeed();
+                    if (expectedRpm < 0f) {
+                        expectedRpm = speed;
+                    } else if (Math.abs(speed - expectedRpm) > 1e-3f) {
+                        return KineticInputInfo.MISMATCHED;
+                    }
+                    if (speed > 0f) totalTorque += part.getKineticTorque();
+                    totalSU += part.getAvailableSU();
+                    tier = Math.max(tier, part.getTier());
+                }
+            }
+
+            return new KineticInputInfo(Mth.clamp(expectedRpm, 0f, 256.0f), totalTorque, totalSU, tier, false);
+        }
+
+        return KineticInputInfo.EMPTY;
+    }
+
+    /**
+     * @return a cancelling modifier if the recipe can't run with this kinetic input no matter its speed,
+     *         {@code null} otherwise
+     */
+    private static @Nullable ModifierFunction checkKineticInput(@NotNull KineticInputInfo info,
+                                                                @NotNull GTRecipe recipe) {
+        if (info.mismatched()) {
+            return ModifierFunction.cancel(Component.translatable("gtceu.recipe_modifier.mismatched_kinetic_rpm"));
+        }
+
+        // An earlier modifier may have already multiplied the stress by its parallels
+        float stressPerRecipe = RecipeHelper.getInputStress(recipe) / Math.max(1, recipe.parallels);
+        if (info.tier() >= 0 && GTUtil.getTierByStress(stressPerRecipe) > info.tier()) {
+            return ModifierFunction.cancel(Component.translatable("gtceu.recipe_modifier.insufficient_kinetic_tier"));
+        }
+        return null;
+    }
+
+    public static @NotNull ModifierFunction kineticRpmSpeed(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
+        KineticInputInfo info = getKineticInputInfo(machine);
+        ModifierFunction failure = checkKineticInput(info, recipe);
+        if (failure != null) return failure;
+
+        if (info.rpm() <= 0f) return ModifierFunction.IDENTITY;
+
+        float refRPM = getReferenceRPM(recipe);
+        double speedFactor = info.rpm() / refRPM;
+        float recipeStress = RecipeHelper.getInputStress(recipe);
+        if (recipeStress > 0f && info.availableSU() > 0f) {
+            speedFactor = Math.min(speedFactor, info.availableSU() / recipeStress);
+        }
+
+        if (speedFactor <= 0.0 || Math.abs(speedFactor - 1.0) < 1e-4) {
+            return ModifierFunction.IDENTITY;
+        }
+
+        return ModifierFunction.builder()
+                .durationMultiplier(1.0 / speedFactor)
+                .build();
+    }
+
+    public static @NotNull ModifierFunction kineticSuParallel(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
+        float recipeStress = RecipeHelper.getInputStress(recipe);
+        if (recipeStress <= 0f) return ModifierFunction.IDENTITY;
+
+        KineticInputInfo info = getKineticInputInfo(machine);
+        ModifierFunction failure = checkKineticInput(info, recipe);
+        if (failure != null) return failure;
+
+        float refRPM = getReferenceRPM(recipe);
+        float baseSU = info.totalTorque() * refRPM;
+        int maxParallels = Math.max(1, (int) Math.floor(baseSU / recipeStress));
+        if (maxParallels <= 1) return ModifierFunction.IDENTITY;
+
+        int parallels = ParallelLogic.getParallelAmount(machine, recipe, maxParallels);
+        if (parallels <= 1) return ModifierFunction.IDENTITY;
+
+        return ModifierFunction.builder()
+                .modifyAllContents(ContentModifier.multiplier(parallels))
+                .parallels(parallels)
+                .build();
+    }
+
+    public static @NotNull ModifierFunction kineticStandard(@NotNull MetaMachine machine, @NotNull GTRecipe recipe) {
+        float recipeStress = RecipeHelper.getInputStress(recipe);
+        if (recipeStress <= 0f) return OC_NON_PERFECT.getModifier(machine, recipe);
+
+        KineticInputInfo info = getKineticInputInfo(machine);
+        ModifierFunction failure = checkKineticInput(info, recipe);
+        if (failure != null) return failure;
+
+        if (info.rpm() <= 0f || info.availableSU() < recipeStress) {
+            return ModifierFunction.IDENTITY;
+        }
+
+        float refRPM = getReferenceRPM(recipe);
+        float baseSU = info.totalTorque() * refRPM;
+        int maxParallels = Math.max(1, (int) Math.floor(baseSU / recipeStress));
+        int parallels = maxParallels > 1 ? ParallelLogic.getParallelAmount(machine, recipe, maxParallels) : 1;
+        if (parallels < 1) parallels = 1;
+
+        double speedFactor = Math.min(info.rpm() / refRPM, info.availableSU() / (recipeStress * parallels));
+        double durationMultiplier = speedFactor > 0.0 ? 1.0 / speedFactor : 1.0;
+
+        if (parallels == 1 && Math.abs(durationMultiplier - 1.0) < 1e-4) {
+            return ModifierFunction.IDENTITY;
+        }
+
+        var builder = ModifierFunction.builder()
+                .durationMultiplier(durationMultiplier);
+
+        if (parallels > 1) {
+            builder.modifyAllContents(ContentModifier.multiplier(parallels))
+                    .parallels(parallels);
+        }
+
+        return builder.build();
     }
 
     public static void addToIgnoreList(String ignoreId) {

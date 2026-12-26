@@ -1113,6 +1113,10 @@ public class GTMachines {
         GCYMMachines.init();
         GTResearchMachines.init();
 
+        if (GTCEu.Mods.isCreateLoaded()) {
+            GTCreateMachines.init();
+        }
+
         if (GTCEu.Mods.isAE2Loaded()) {
             GTAEMachines.init();
         }

@@ -360,6 +360,24 @@ public class GTRecipeBuilder {
         return output(CWURecipeCapability.CAP, cwu);
     }
 
+    public GTRecipeBuilder inputStress(float stress) {
+        var lastPerTick = perTick;
+        perTick = true;
+        tickInput.remove(StressRecipeCapability.CAP);
+        input(StressRecipeCapability.CAP, stress);
+        perTick = lastPerTick;
+        return this;
+    }
+
+    public GTRecipeBuilder outputStress(float stress) {
+        var lastPerTick = perTick;
+        perTick = true;
+        tickOutput.remove(StressRecipeCapability.CAP);
+        output(StressRecipeCapability.CAP, stress);
+        perTick = lastPerTick;
+        return this;
+    }
+
     public GTRecipeBuilder inputItems(Object input) {
         if (input instanceof Item item) {
             return inputItems(item);
@@ -1443,6 +1461,14 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder daytime() {
         return daytime(false);
+    }
+
+    public GTRecipeBuilder rpm(float rpm, boolean reverse) {
+        return addCondition(new RPMCondition(reverse, rpm));
+    }
+
+    public GTRecipeBuilder rpm(float rpm) {
+        return rpm(rpm, false);
     }
 
     public GTRecipeBuilder heraclesQuest(String questId, boolean isReverse) {

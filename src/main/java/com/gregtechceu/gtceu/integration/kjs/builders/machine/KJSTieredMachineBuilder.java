@@ -31,7 +31,7 @@ import static com.gregtechceu.gtceu.utils.FormattingUtil.toEnglishName;
 @Accessors(fluent = true, chain = true)
 public class KJSTieredMachineBuilder extends BuilderBase<MachineDefinition[]> {
 
-    private final MachineBuilder<?>[] builders = new MachineBuilder[TIER_COUNT];
+    protected final MachineBuilder<?>[] builders = new MachineBuilder[TIER_COUNT];
 
     @Setter
     public volatile int[] tiers = GTMachineUtils.ELECTRIC_TIERS;
@@ -88,7 +88,7 @@ public class KJSTieredMachineBuilder extends BuilderBase<MachineDefinition[]> {
     }
 
     @Override
-    public @Nullable MachineDefinition @NotNull [] register() {
+    public @Nullable MachineDefinition[] register() {
         Preconditions.checkNotNull(tiers, "Tiers can't be null!");
         Preconditions.checkArgument(tiers.length > 0, "tiers must have at least one tier!");
         Preconditions.checkNotNull(machine, "You must set a machine creation function! " +
