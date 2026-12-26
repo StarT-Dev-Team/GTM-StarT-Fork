@@ -48,10 +48,10 @@ public class MaterialFlag implements IMaterialConstraint {
                 .collect(Collectors.toSet());
     }
 
-    protected boolean verifyFlagExperimental(Material material) {
+    protected boolean verifyFlag(Material material) {
         if (!constraint.verifyConstraint(material)) {
             GTCEu.LOGGER.warn(
-                    "[Constraint Testing] Broken Constraint: Material {} does not satisfy the constraint {} for the flag {}!",
+                    "Broken Constraint: Material {} does not satisfy the constraint {} for the flag {}!",
                     material.getUnlocalizedName(), constraint.toString(), this.name);
             return false;
         }

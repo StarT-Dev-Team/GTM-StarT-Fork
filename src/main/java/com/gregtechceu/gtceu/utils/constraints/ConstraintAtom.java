@@ -19,10 +19,7 @@ public class ConstraintAtom<O extends IConstrainable<C>, C> implements IConstrai
 
     @Override
     public boolean verifyConstraint(O param) {
-        if (param == null) {
-            GTCEu.LOGGER.info("Failed constraint with null: {}", this);
-            return false;
-        }
+        if (param == null) return false;
         return param.satisfiesConstraint(value);
     }
 

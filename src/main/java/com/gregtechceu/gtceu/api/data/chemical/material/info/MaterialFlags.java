@@ -35,7 +35,7 @@ public class MaterialFlags {
     }
 
     public boolean verifyFlags(Material material) {
-        return flags.stream().allMatch(f -> f.verifyFlagExperimental(material));
+        return flags.stream().allMatch(f -> f.verifyFlag(material));
     }
 
     public boolean hasFlag(MaterialFlag flag) {
