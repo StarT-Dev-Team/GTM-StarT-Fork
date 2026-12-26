@@ -71,7 +71,10 @@ public class Constraint<O extends IConstrainable<C>, C> implements IConstraintPa
     public Set<C> getNecessaryValues() {
         Set<C> necessaryValues = new HashSet<>();
 
-        parts.forEach(p -> necessaryValues.addAll(p.getNecessaryValues()));
+        parts.forEach(p -> {
+            if (p instanceof Constraint<O, C> c && c.relation != Relation.AND) return;
+            necessaryValues.addAll(p.getNecessaryValues());
+        });
 
         return necessaryValues;
     }
