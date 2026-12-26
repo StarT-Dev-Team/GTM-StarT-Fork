@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.lang;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
@@ -22,6 +23,9 @@ public class ItemLang {
         // RecipeTypes
         for (var recipeType : GTRegistries.RECIPE_TYPES) {
             provider.add(recipeType.registryName.toLanguageKey(), toEnglishName(recipeType.registryName.getPath()));
+        }
+        if (!GTCEu.Mods.isCreateLoaded()) {
+            provider.add("gtceu.create_mixer", "Create Mixer");
         }
 
         // Recipe Categories

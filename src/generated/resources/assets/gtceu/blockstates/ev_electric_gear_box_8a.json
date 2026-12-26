@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "gtceu:block/machine/ev_electric_gear_box_8a",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "gtceu:block/machine/ev_electric_gear_box_8a",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "gtceu:block/machine/ev_electric_gear_box_8a"
+    },
+    "facing=south": {
+      "model": "gtceu:block/machine/ev_electric_gear_box_8a",
+      "y": 180
+    },
+    "facing=up": {
+      "gtceu:z": 180,
+      "model": "gtceu:block/machine/ev_electric_gear_box_8a",
+      "x": 270
+    },
+    "facing=west": {
+      "model": "gtceu:block/machine/ev_electric_gear_box_8a",
+      "y": 270
+    }
+  }
+}

@@ -28,6 +28,7 @@ public class GTMixinPlugin implements IMixinConfigPlugin {
     static {
         MOD_COMPAT_MIXINS.put("roughlyenoughitems", MIXIN_PACKAGE + "rei");
         addModCompatMixin("ae2");
+        addModCompatMixin("create");
         addModCompatMixin("emi");
         addModCompatMixin("jei");
         addModCompatMixin("top");
