@@ -61,6 +61,16 @@ public class MaterialProperties {
             propertyMap.put(PropertyKey.EMPTY, PropertyKey.EMPTY.constructDefault());
     }
 
+    public <T extends IMaterialProperty> void ensureSet(Set<PropertyKey<T>> keys, boolean verify) {
+        keys.forEach(key -> {
+            if (!hasProperty(key)) {
+                propertyMap.put(key, key.constructDefault());
+                propertyMap.remove(PropertyKey.EMPTY);
+                if (verify) verify();
+            }
+        });
+    }
+
     public <T extends IMaterialProperty> void ensureSet(PropertyKey<T> key, boolean verify) {
         if (!hasProperty(key)) {
             propertyMap.put(key, key.constructDefault());

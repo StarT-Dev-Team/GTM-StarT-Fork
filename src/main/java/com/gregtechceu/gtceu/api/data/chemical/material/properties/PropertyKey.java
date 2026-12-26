@@ -1,8 +1,10 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
+
 import lombok.Getter;
 
-public class PropertyKey<T extends IMaterialProperty> {
+public class PropertyKey<T extends IMaterialProperty> implements IMaterialConstraint {
 
     public static final PropertyKey<BlastProperty> BLAST = new PropertyKey<>("blast", BlastProperty.class);
     public static final PropertyKey<AlloyBlastProperty> ALLOY_BLAST = new PropertyKey<>("blast_alloy",

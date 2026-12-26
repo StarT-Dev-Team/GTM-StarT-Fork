@@ -3,6 +3,7 @@ package com.gregtechceu.gtceu.api.data.chemical.material.info;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import java.util.Objects;
 import java.util.Set;
@@ -11,13 +12,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class MaterialPropertyRequirement {
 
     private final Set<PropertyKey<?>> requiredProperties;
-    private final RequirementRelation variation;
+    private final Relation variation;
 
-    public MaterialPropertyRequirement(Set<PropertyKey<?>> requiredProperties, RequirementRelation variation) {
+    public MaterialPropertyRequirement(Set<PropertyKey<?>> requiredProperties, Relation variation) {
         this.requiredProperties = requiredProperties;
         this.variation = variation;
 
-        if (RequirementRelation.SINGLE.equals(variation)) {
+        if (Relation.SINGLE.equals(variation)) {
             if (requiredProperties.size() != 1)
                 GTCEu.LOGGER.warn("SINGLE property requirement has multiple properties: {}", requiredProperties);
         }

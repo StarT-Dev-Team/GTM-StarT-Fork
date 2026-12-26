@@ -1,6 +1,8 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.info;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.data.chemical.material.properties.IMaterialProperty;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
 
 import java.util.Arrays;
@@ -15,14 +17,41 @@ public class MaterialFlags {
 
     public MaterialFlags addFlags(MaterialFlag... flags) {
         this.flags.addAll(Arrays.asList(flags));
+        this.addNecessaryFlags();
         return this;
     }
 
-    public void verify(Material material) {
+    public void addNecessaryFlags() {
         flags.addAll(flags.stream()
-                .map(f -> f.verifyFlag(material))
+                .map(MaterialFlag::findNecessaryFlags)
                 .flatMap(Collection::stream)
                 .collect(Collectors.toSet()));
+    }
+
+    public Set<PropertyKey<IMaterialProperty>> getNecessaryProperties() {
+        return flags.stream()
+                .map(MaterialFlag::findNecessaryProperties)
+                .flatMap(Collection::stream)
+                .collect(Collectors.toSet());
+    }
+
+    public boolean verifyFlags(Material material) {
+        return flags.stream().allMatch(f -> f.verifyFlagExperimental(material));
+    }
+
+    public void verify(Material material) {
+        Set<MaterialFlag> newFlags = flags.stream()
+                .map(f -> f.verifyFlag(material))
+                .flatMap(Collection::stream)
+                .filter(f -> !flags.contains(f))
+                .collect(Collectors.toSet());
+
+        if (!newFlags.isEmpty()) {
+            GTCEu.LOGGER.warn("[Constraint Testing] Verify had to add flags to material {}: {}",
+                    material.getUnlocalizedName(), newFlags);
+        }
+
+        flags.addAll(newFlags);
     }
 
     public boolean hasFlag(MaterialFlag flag) {
@@ -105,7 +134,7 @@ public class MaterialFlags {
             .build();
 
     public static final MaterialFlag GENERATE_DENSE = new MaterialFlag.Builder("generate_dense")
-            .requireFlags(GENERATE_PLATE)
+            .requireFlag(GENERATE_PLATE)
             .requireProp(PropertyKey.DUST)
             .build();
 
@@ -114,22 +143,22 @@ public class MaterialFlags {
             .build();
 
     public static final MaterialFlag GENERATE_BOLT_SCREW = new MaterialFlag.Builder("generate_bolt_screw")
-            .requireFlags(GENERATE_ROD)
+            .requireFlag(GENERATE_ROD)
             .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_FRAME = new MaterialFlag.Builder("generate_frame")
-            .requireFlags(GENERATE_ROD)
+            .requireFlag(GENERATE_ROD)
             .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_GEAR = new MaterialFlag.Builder("generate_gear")
-            .requireFlags(GENERATE_PLATE, GENERATE_ROD)
+            .requireAllFlags(GENERATE_PLATE, GENERATE_ROD)
             .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_LONG_ROD = new MaterialFlag.Builder("generate_long_rod")
-            .requireFlags(GENERATE_ROD)
+            .requireFlag(GENERATE_ROD)
             .requireProp(PropertyKey.DUST)
             .build();
 
@@ -148,7 +177,7 @@ public class MaterialFlags {
 
     public static final MaterialFlag EXCLUDE_PLATE_COMPRESSOR_RECIPE = new MaterialFlag.Builder(
             "exclude_plate_compressor_recipe")
-            .requireFlags(GENERATE_PLATE)
+            .requireFlag(GENERATE_PLATE)
             .requireProp(PropertyKey.DUST)
             .build();
 
@@ -228,7 +257,7 @@ public class MaterialFlags {
      */
     public static final MaterialFlag DISABLE_ALLOY_PROPERTY = new MaterialFlag.Builder("disable_alloy_property")
             .requireAllProps(PropertyKey.BLAST, PropertyKey.FLUID)
-            .requireFlags(DISABLE_ALLOY_BLAST)
+            .requireFlag(DISABLE_ALLOY_BLAST)
             .build();
 
     /////////////////
@@ -252,7 +281,7 @@ public class MaterialFlags {
     /////////////////
 
     public static final MaterialFlag GENERATE_FOIL = new MaterialFlag.Builder("generate_foil")
-            .requireFlags(GENERATE_PLATE)
+            .requireFlag(GENERATE_PLATE)
             .requireAnyProps(PropertyKey.INGOT, PropertyKey.GEM)
             .build();
 
@@ -261,32 +290,32 @@ public class MaterialFlags {
     /////////////////
 
     public static final MaterialFlag GENERATE_RING = new MaterialFlag.Builder("generate_ring")
-            .requireFlags(GENERATE_ROD)
+            .requireFlag(GENERATE_ROD)
             .requireProp(PropertyKey.INGOT)
             .build();
 
     public static final MaterialFlag GENERATE_SPRING = new MaterialFlag.Builder("generate_spring")
-            .requireFlags(GENERATE_LONG_ROD)
+            .requireFlag(GENERATE_LONG_ROD)
             .requireProp(PropertyKey.INGOT)
             .build();
 
     public static final MaterialFlag GENERATE_SPRING_SMALL = new MaterialFlag.Builder("generate_spring_small")
-            .requireFlags(GENERATE_ROD)
+            .requireFlag(GENERATE_ROD)
             .requireProp(PropertyKey.INGOT)
             .build();
 
     public static final MaterialFlag GENERATE_SMALL_GEAR = new MaterialFlag.Builder("generate_small_gear")
-            .requireFlags(GENERATE_PLATE, GENERATE_ROD)
+            .requireAllFlags(GENERATE_PLATE, GENERATE_ROD)
             .requireProp(PropertyKey.INGOT)
             .build();
 
     public static final MaterialFlag GENERATE_FINE_WIRE = new MaterialFlag.Builder("generate_fine_wire")
-            .requireFlags(GENERATE_FOIL)
+            .requireFlag(GENERATE_FOIL)
             .requireProp(PropertyKey.INGOT)
             .build();
 
     public static final MaterialFlag GENERATE_ROTOR = new MaterialFlag.Builder("generate_rotor")
-            .requireFlags(GENERATE_BOLT_SCREW, GENERATE_RING, GENERATE_PLATE)
+            .requireAllFlags(GENERATE_BOLT_SCREW, GENERATE_RING, GENERATE_PLATE)
             .requireProp(PropertyKey.INGOT)
             .build();
 
@@ -313,7 +342,7 @@ public class MaterialFlags {
             .build();
 
     public static final MaterialFlag GENERATE_LENS = new MaterialFlag.Builder("generate_lens")
-            .requireFlags(GENERATE_PLATE)
+            .requireFlag(GENERATE_PLATE)
             .requireProp(PropertyKey.GEM)
             .build();
 
