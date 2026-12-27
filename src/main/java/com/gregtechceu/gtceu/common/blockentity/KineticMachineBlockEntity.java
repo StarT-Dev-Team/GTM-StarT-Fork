@@ -187,6 +187,11 @@ public class KineticMachineBlockEntity extends SplitShaftBlockEntity implements 
         return 1;
     }
 
+    @Override
+    public float getGeneratedSpeed() {
+        return getDefinition().isSource() ? workingSpeed : 0;
+    }
+
     public float scheduleWorking(float su, boolean simulate) {
         if (getDefinition().isSource()) {
             float speed = Math.min(256f, su / getDefinition().getTorque());
@@ -373,5 +378,8 @@ public class KineticMachineBlockEntity extends SplitShaftBlockEntity implements 
         }
         super.read(compound, clientPacket);
         workingSpeed = (compound.contains("workingSpeed")) ? compound.getFloat("workingSpeed") : 0;
+        if (!clientPacket && workingSpeed != 0) {
+            ticksUntilStop = 20;
+        }
     }
 }

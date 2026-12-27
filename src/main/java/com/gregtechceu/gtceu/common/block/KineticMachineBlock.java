@@ -14,6 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.simibubi.create.content.kinetics.base.IRotate;
@@ -42,6 +44,20 @@ public class KineticMachineBlock extends MetaMachineBlock implements IRotate {
             return kineticMachine.hasShaftTowards(face);
         }
         return false;
+    }
+
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                            BlockEntityType<T> blockEntityType) {
+        BlockEntityTicker<T> machineTicker = super.getTicker(level, state, blockEntityType);
+        if (machineTicker == null) return null;
+        return (tickLevel, pos, tickState, blockEntity) -> {
+            if (blockEntity instanceof KineticMachineBlockEntity kineticBlockEntity) {
+                kineticBlockEntity.tick();
+            }
+            if (blockEntity.isRemoved()) return;
+            machineTicker.tick(tickLevel, pos, tickState, blockEntity);
+        };
     }
 
     public Direction.Axis getRotationAxis(BlockState state) {

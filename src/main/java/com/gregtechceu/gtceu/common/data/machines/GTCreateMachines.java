@@ -3,12 +3,12 @@ package com.gregtechceu.gtceu.common.data.machines;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.IMachineBlock;
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.item.MetaMachineItem;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
-import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
@@ -30,6 +30,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import com.simibubi.create.api.stress.BlockStressValues;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BiFunction;
 
@@ -114,19 +116,15 @@ public class GTCreateMachines {
                 (tier, builder) -> builder
                         .langValue("%s %s %s".formatted(VLVH[tier], toEnglishName(name), VLVT[tier]))
                         .rotationState(RotationState.NON_Y_AXIS)
-                        .editableUI(SimpleTieredMachine.EDITABLE_UI_CREATOR.apply(GTCEu.id(name), recipeType))
+                        .editableUI(SimpleKineticElectricWorkableMachine.EDITABLE_UI_CREATOR
+                                .apply(GTCEu.id(name), recipeType))
                         .blockProp(BlockBehaviour.Properties::dynamicShape)
                         .blockProp(BlockBehaviour.Properties::noOcclusion)
                         .recipeType(recipeType)
                         .recipeModifier(GTRecipeModifiers.KINETIC_STANDARD)
                         .modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, RecipeLogic.Status.IDLE)
                         .model(createKineticWorkableTieredHullMachineModel(GTCEu.id("block/machines/" + name)))
-                        .tooltips(explosion())
-                        .tooltips(
-                                Component.translatable("gtceu.universal.tooltip.stress_in",
-                                        FormattingUtil.formatNumbers(GTValues.V[tier]),
-                                        FormattingUtil.formatNumbers(GTValues.V[tier] * 256L)))
-                        .tooltips(workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64L, recipeType,
+                        .tooltips(workableKinetic(GTValues.V[tier], recipeType,
                                 defaultTankSizeFunction.applyAsInt(tier), true))
                         .register(),
                 tiers);
@@ -151,6 +149,20 @@ public class GTCreateMachines {
             definitions[tier] = builder.apply(tier, register);
         }
         return definitions;
+    }
+
+    public static Component[] workableKinetic(float torque, GTRecipeType recipeType, long tankCapacity,
+                                              boolean input) {
+        List<Component> tooltips = new ArrayList<>();
+        tooltips.add(Component.translatable(
+                input ? "gtceu.universal.tooltip.stress_in" : "gtceu.universal.tooltip.stress_out",
+                FormattingUtil.formatNumbers(torque), FormattingUtil.formatNumbers(torque * 256f)));
+        if (recipeType.getMaxInputs(FluidRecipeCapability.CAP) > 0 ||
+                recipeType.getMaxOutputs(FluidRecipeCapability.CAP) > 0) {
+            tooltips.add(Component.translatable("gtceu.universal.tooltip.fluid_storage_capacity",
+                    FormattingUtil.formatNumbers(tankCapacity)));
+        }
+        return tooltips.toArray(Component[]::new);
     }
 
     public static void init() {

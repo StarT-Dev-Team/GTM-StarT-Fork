@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.item.MetaMachineItem;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
-import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
@@ -12,13 +11,12 @@ import com.gregtechceu.gtceu.api.registry.registrate.MachineBuilder;
 import com.gregtechceu.gtceu.common.block.KineticMachineBlock;
 import com.gregtechceu.gtceu.common.blockentity.KineticMachineBlockEntity;
 import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
+import com.gregtechceu.gtceu.common.data.machines.GTCreateMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTMachineUtils;
 import com.gregtechceu.gtceu.common.machine.kinetic.KineticMachineDefinition;
 import com.gregtechceu.gtceu.common.machine.kinetic.SimpleKineticElectricWorkableMachine;
 import com.gregtechceu.gtceu.common.registry.GTRegistration;
-import com.gregtechceu.gtceu.utils.FormattingUtil;
 
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -37,7 +35,8 @@ public class KJSKineticMachineBuilder extends KJSTieredMachineBuilder {
     private Int2FloatFunction torqueFunction = tier -> GTValues.V[tier];
 
     public KJSKineticMachineBuilder(ResourceLocation id) {
-        super(id, SimpleKineticElectricWorkableMachine::new, SimpleTieredMachine.EDITABLE_UI_CREATOR, false);
+        super(id, SimpleKineticElectricWorkableMachine::new, SimpleKineticElectricWorkableMachine.EDITABLE_UI_CREATOR,
+                false);
         this.tiers = GTMachineUtils.LOW_TIERS;
     }
 
@@ -92,19 +91,8 @@ public class KJSKineticMachineBuilder extends KJSTieredMachineBuilder {
                     builder.editableUI(this.editableUI.apply(this.id, recipeType));
                 }
                 if (tankScalingFunction != null && addDefaultTooltips) {
-                    builder.tooltips(GTMachineUtils.explosion());
-                    builder.tooltips(
-                            GTMachineUtils.workableTiered(tier, GTValues.V[tier], GTValues.V[tier] * 64, recipeType,
-                                    tankScalingFunction.applyAsInt(tier), !isGenerator));
-                    if (isGenerator) {
-                        builder.tooltips(Component.translatable("gtceu.universal.tooltip.stress_out",
-                                FormattingUtil.formatNumbers(torque),
-                                FormattingUtil.formatNumbers(torque * 256f)));
-                    } else {
-                        builder.tooltips(Component.translatable("gtceu.universal.tooltip.stress_in",
-                                FormattingUtil.formatNumbers(torque),
-                                FormattingUtil.formatNumbers(torque * 256f)));
-                    }
+                    builder.tooltips(GTCreateMachines.workableKinetic(torque, recipeType,
+                            tankScalingFunction.applyAsInt(tier), !isGenerator));
                 }
             }
 
