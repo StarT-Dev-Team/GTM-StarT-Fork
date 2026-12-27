@@ -392,7 +392,7 @@ public class UnknownCompositionMaterials {
 
         Netherite = new Material.Builder(GTCEu.id("netherite"))
                 .ingot().colors(0x4b4042, 0x474447)
-                .flags(FIRE_RESISTANT)
+                .flags(FIRE_RESISTANT, GENERATE_GEAR, GENERATE_BOLT_SCREW, GENERATE_LONG_ROD)
                 .toolStats(ToolProperty.Builder.of(10.0F, 4.0F, 2032, 4)
                         .enchantability(21).build())
                 .buildAndRegister();

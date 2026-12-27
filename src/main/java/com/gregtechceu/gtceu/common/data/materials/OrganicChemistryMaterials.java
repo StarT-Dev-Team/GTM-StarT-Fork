@@ -24,7 +24,8 @@ public class OrganicChemistryMaterials {
                 .polymer()
                 .liquid(new FluidBuilder().temperature(900))
                 .toolStats(
-                        ToolProperty.Builder.of(1.0F, 1.0F, 512, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER).build())
+                        ToolProperty.Builder.of(1.0F, 1.0F, 1024, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER)
+                                .build())
                 .colors(0xF0F0F0, 0xE8E8E0)
                 .flags(GENERATE_GEAR, GENERATE_RING, GENERATE_FOIL)
                 .components(Carbon, 2, Hydrogen, 6, Oxygen, 1, Silicon, 1)
@@ -56,7 +57,8 @@ public class OrganicChemistryMaterials {
                 .polymer()
                 .liquid(new FluidBuilder().temperature(1000))
                 .toolStats(
-                        ToolProperty.Builder.of(1.0F, 1.0F, 512, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER).build())
+                        ToolProperty.Builder.of(1.0F, 1.0F, 4096, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER)
+                                .build())
                 .colors(0x34312b, 0x110B09)
                 .flags(GENERATE_FOIL, GENERATE_RING)
                 .components(Carbon, 20, Hydrogen, 26)
@@ -107,7 +109,7 @@ public class OrganicChemistryMaterials {
                 .colors(0x464441, 0x382e1b)
                 .flags(GENERATE_FOIL)
                 .toolStats(
-                        ToolProperty.Builder.of(1.0F, 1.0F, 1024, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER)
+                        ToolProperty.Builder.of(1.0F, 1.0F, 8192, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER)
                                 .build())
                 .components(Carbon, 20, Hydrogen, 12, Nitrogen, 4)
                 .fluidPipeProperties(1000, 350, true)
@@ -126,7 +128,7 @@ public class OrganicChemistryMaterials {
                 .color(0xC8C8C8)
                 .flags(GENERATE_FOIL)
                 .toolStats(
-                        ToolProperty.Builder.of(1.0F, 1.0F, 256, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER).build())
+                        ToolProperty.Builder.of(1.0F, 1.0F, 512, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER).build())
                 .components(Carbon, 2, Hydrogen, 4)
                 .fluidPipeProperties(370, 60, true)
                 .buildAndRegister();
@@ -153,7 +155,8 @@ public class OrganicChemistryMaterials {
                 .colors(0x6e6e6e, 0x202020)
                 .appendFlags(STD_METAL, GENERATE_FRAME, GENERATE_FOIL)
                 .toolStats(
-                        ToolProperty.Builder.of(1.0F, 1.0F, 512, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER).build())
+                        ToolProperty.Builder.of(1.0F, 1.0F, 2048, 1, GTToolType.SOFT_MALLET, GTToolType.PLUNGER)
+                                .build())
                 .components(Carbon, 2, Fluorine, 4)
                 .fluidPipeProperties(600, 100, true, true, false, false)
                 .buildAndRegister();

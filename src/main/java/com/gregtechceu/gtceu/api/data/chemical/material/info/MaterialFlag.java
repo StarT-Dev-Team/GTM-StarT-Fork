@@ -17,9 +17,10 @@ public class MaterialFlag {
     private final String name;
 
     private final Set<MaterialFlag> requiredFlags;
-    private final Set<PropertyKey<?>> requiredProperties;
+    private final Set<MaterialPropertyRequirement> requiredProperties;
 
-    private MaterialFlag(String name, Set<MaterialFlag> requiredFlags, Set<PropertyKey<?>> requiredProperties) {
+    private MaterialFlag(String name, Set<MaterialFlag> requiredFlags,
+                         Set<MaterialPropertyRequirement> requiredProperties) {
         this.name = name;
         this.requiredFlags = requiredFlags;
         this.requiredProperties = requiredProperties;
@@ -27,10 +28,10 @@ public class MaterialFlag {
     }
 
     protected Set<MaterialFlag> verifyFlag(Material material) {
-        requiredProperties.forEach(key -> {
-            if (!material.hasProperty(key)) {
+        requiredProperties.forEach(requirement -> {
+            if (!requirement.verifyConstraint(material)) {
                 GTCEu.LOGGER.warn("Material {} does not have required property {} for flag {}!",
-                        material.getUnlocalizedName(), key.toString(), this.name);
+                        material.getUnlocalizedName(), requirement.toString(), this.name);
             }
         });
 
@@ -69,7 +70,7 @@ public class MaterialFlag {
         final String name;
 
         final Set<MaterialFlag> requiredFlags = new ObjectOpenHashSet<>();
-        final Set<PropertyKey<?>> requiredProperties = new ObjectOpenHashSet<>();
+        final Set<MaterialPropertyRequirement> requiredProperties = new ObjectOpenHashSet<>();
 
         public Builder(String name) {
             this.name = name;
@@ -80,8 +81,31 @@ public class MaterialFlag {
             return this;
         }
 
+        // This method is kept to avoid breaking any legacy code
+        @Deprecated
         public Builder requireProps(PropertyKey<?>... propertyKeys) {
-            requiredProperties.addAll(Arrays.asList(propertyKeys));
+            Arrays.asList(propertyKeys).forEach(p -> requiredProperties
+                    .add(new MaterialPropertyRequirement(Set.of(p), RequirementRelation.SINGLE)));
+            return this;
+        }
+
+        public Builder requireProp(PropertyKey<?> propertyKey) {
+            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKey), RequirementRelation.SINGLE));
+            return this;
+        }
+
+        public Builder requireAnyProps(PropertyKey<?>... propertyKeys) {
+            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKeys), RequirementRelation.OR));
+            return this;
+        }
+
+        public Builder requireAllProps(PropertyKey<?>... propertyKeys) {
+            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKeys), RequirementRelation.AND));
+            return this;
+        }
+
+        public Builder requireOneOfProps(PropertyKey<?>... propertyKeys) {
+            requiredProperties.add(new MaterialPropertyRequirement(Set.of(propertyKeys), RequirementRelation.XOR));
             return this;
         }
 
