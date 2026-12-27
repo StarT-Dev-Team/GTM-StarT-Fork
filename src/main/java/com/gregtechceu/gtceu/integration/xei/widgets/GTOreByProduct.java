@@ -12,6 +12,7 @@ import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.integration.emi.GTOreByProductPrefixHelper;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidEntryList;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidStackList;
 import com.gregtechceu.gtceu.integration.xei.entry.fluid.FluidTagList;
@@ -30,27 +31,23 @@ import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIntPair;
+import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class GTOreByProduct {
 
-    private static final List<TagPrefix> ORES = new ArrayList<>();
-
-    public static void addOreByProductPrefix(TagPrefix orePrefix) {
-        if (!ORES.contains(orePrefix)) {
-            ORES.add(orePrefix);
-        }
-    }
-
     private static ImmutableList<TagPrefix> IN_PROCESSING_STEPS;
 
     private static ImmutableList<ItemStack> ALWAYS_MACHINES;
 
     private final Int2ObjectMap<Content> chances = new Int2ObjectOpenHashMap<>();
+    @Getter
     protected final List<ItemEntryList> itemInputs = new ArrayList<>();
+    @Getter
     protected final NonNullList<ItemStack> itemOutputs = NonNullList.create();
+    @Getter
     protected final List<FluidEntryList> fluidInputs = new ArrayList<>();
     private boolean hasDirectSmelt = false;
     private boolean hasChemBath = false;
@@ -94,13 +91,7 @@ public class GTOreByProduct {
         ObjectIntPair<Material> washedIn = property.getWashedIn();
         List<Material> separatedInto = property.getSeparatedInto();
 
-        ItemTagList oreStacks = new ItemTagList();
-        for (TagPrefix prefix : ORES) {
-            // get all ores with the relevant oredicts instead of just the first unified ore
-            oreStacks.add(ChemicalHelper.getTag(prefix, material), 1, null);
-        }
-        oreStacks.add(ChemicalHelper.getTag(TagPrefix.rawOre, material), 1, null);
-        itemInputs.add(oreStacks);
+        itemInputs.add(GTOreByProductPrefixHelper.getOreByProductPrefix(material));
 
         // set up machines as inputs
         List<ItemStack> simpleWashers = new ArrayList<>();

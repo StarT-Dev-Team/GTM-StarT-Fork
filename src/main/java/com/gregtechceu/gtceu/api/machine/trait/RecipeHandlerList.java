@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.capability.recipe.IRecipeHandler;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 
-import com.lowdragmc.lowdraglib.syncdata.ISubscription;
+import com.lowdragmc.lowdraglib2.syncdata.ISubscription;
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import lombok.Getter;
@@ -160,6 +160,15 @@ public class RecipeHandlerList {
     public boolean isValid(IO extIO) {
         if (this == NO_DATA || handlerIO == IO.NONE) return false;
         return (extIO == IO.BOTH || handlerIO == IO.BOTH || extIO == handlerIO);
+    }
+
+    // Returns true if this list can't supply the ingredients, the runner then skips the full check
+    public boolean cannotSupplyItems(List<Object> itemIngredients, Map<Object, Object> memo) {
+        return false;
+    }
+
+    public boolean cannotSupplyFluids(List<Object> fluidIngredients, Map<Object, Object> memo) {
+        return false;
     }
 
     public long getPriority() {

@@ -21,7 +21,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterialBlocks;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.PowerSubstationMachine;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 
-import com.lowdragmc.lowdraglib.utils.BlockInfo;
+import com.lowdragmc.lowdraglib2.utils.data.BlockInfo;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 
 import com.tterrag.registrate.util.entry.RegistryEntry;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.*;
@@ -44,6 +45,10 @@ public class Predicates {
 
     public static TraceabilityPredicate controller(TraceabilityPredicate predicate) {
         return predicate.setController();
+    }
+
+    public static TraceabilityPredicate controller(MachineDefinition definition) {
+        return blocks(definition.get()).setController();
     }
 
     public static TraceabilityPredicate states(BlockState... allowedStates) {
@@ -101,12 +106,18 @@ public class Predicates {
     }
 
     public static TraceabilityPredicate abilities(PartAbility... abilities) {
-        return blocks(Arrays.stream(abilities).map(PartAbility::getAllBlocks).flatMap(Collection::stream)
-                .toArray(Block[]::new));
+        TraceabilityPredicate predicate = blocks(
+                Arrays.stream(abilities).map(PartAbility::getAllBlocks).flatMap(Collection::stream)
+                        .toArray(Block[]::new));
+        if (abilities.length == 1) {
+            predicate.setPartAbility(abilities[0]);
+        }
+        return predicate;
     }
 
     public static TraceabilityPredicate ability(PartAbility ability, int... tiers) {
-        return blocks((tiers.length == 0 ? ability.getAllBlocks() : ability.getBlocks(tiers)).toArray(Block[]::new));
+        return blocks((tiers.length == 0 ? ability.getAllBlocks() : ability.getBlocks(tiers)).toArray(Block[]::new))
+                .setPartAbility(ability);
     }
 
     public static TraceabilityPredicate autoAbilities(GTRecipeType... recipeType) {
@@ -212,6 +223,7 @@ public class Predicates {
                 .sorted(Comparator.comparingInt(value -> value.getKey().getTier()))
                 .map(coil -> BlockInfo.fromBlockState(coil.getValue().get().defaultBlockState()))
                 .toArray(BlockInfo[]::new))
+                .setPartAbility(PartAbility.HEATING_COILS)
                 .addTooltips(Component.translatable("gtceu.multiblock.pattern.error.coils"));
     }
 
@@ -233,6 +245,7 @@ public class Predicates {
         }, () -> GTCEuAPI.CLEANROOM_FILTERS.values().stream()
                 .map(blockSupplier -> BlockInfo.fromBlockState(blockSupplier.get().defaultBlockState()))
                 .toArray(BlockInfo[]::new))
+                .setPartAbility(PartAbility.CLEANROOM_FILTERS)
                 .addTooltips(Component.translatable("gtceu.multiblock.pattern.error.filters"));
     }
 
@@ -258,6 +271,7 @@ public class Predicates {
                 .sorted(Comparator.comparingInt(entry -> entry.getKey().getTier()))
                 .map(entry -> new BlockInfo(entry.getValue().get().defaultBlockState(), null))
                 .toArray(BlockInfo[]::new))
+                .setPartAbility(PartAbility.PSS_BATTERIES)
                 .addTooltips(Component.translatable("gtceu.multiblock.pattern.error.batteries"));
     }
 
@@ -292,5 +306,40 @@ public class Predicates {
                         .map(m -> GTMaterialBlocks.MATERIAL_BLOCKS.get(TagPrefix.frameGt, m))
                         .filter(Objects::nonNull).filter(RegistryEntry::isPresent).map(RegistryEntry::get)
                         .map(BlockInfo::fromBlock).toArray(BlockInfo[]::new)));
+    }
+
+    public static TraceabilityPredicate tagged(TraceabilityPredicate predicate, String key) {
+        var copy = new TraceabilityPredicate(predicate);
+        copy.common = copy.common.stream().map(p -> tagSimplePredicateList(p, key)).toList();
+        copy.limited = copy.limited.stream().map(p -> tagSimplePredicateList(p, key)).toList();
+        return copy;
+    }
+
+    private static SimplePredicate tagSimplePredicateList(SimplePredicate predicate, String key) {
+        return new SimplePredicate(s -> {
+            if (predicate.test(s)) {
+                var positions = s.getMatchContext().getOrCreate(key, LongOpenHashSet::new);
+                positions.add(s.getPos().asLong());
+                return true;
+            }
+            return false;
+        }, predicate.candidates);
+    }
+
+    public static TraceabilityPredicate taggedOne(TraceabilityPredicate predicate, String key) {
+        var copy = new TraceabilityPredicate(predicate);
+        copy.common = copy.common.stream().map(p -> tagSimplePredicate(p, key)).toList();
+        copy.limited = copy.limited.stream().map(p -> tagSimplePredicate(p, key)).toList();
+        return copy;
+    }
+
+    private static SimplePredicate tagSimplePredicate(SimplePredicate predicate, String key) {
+        return new SimplePredicate(s -> {
+            if (predicate.test(s)) {
+                s.getMatchContext().set(key, s.getPos().asLong());
+                return true;
+            }
+            return false;
+        }, predicate.candidates);
     }
 }

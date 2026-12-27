@@ -21,10 +21,12 @@ import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.ingredient.*;
 import com.gregtechceu.gtceu.api.recipe.ingredient.nbtpredicate.NBTPredicate;
+import com.gregtechceu.gtceu.api.recipe.loot.LootTableOutputs;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
 import com.gregtechceu.gtceu.common.recipe.condition.*;
+import com.gregtechceu.gtceu.common.valueprovider.distribution.IntDistribution;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.ResearchManager;
@@ -95,7 +97,6 @@ public class GTRecipeBuilder {
     @Setter
     public GTRecipeType recipeType;
     public int duration = 100;
-    @Setter
     public boolean perTick;
     @Setter
     public int chance = ChanceLogic.getMaxChancedValue();
@@ -553,6 +554,29 @@ public class GTRecipeBuilder {
         return inputItemsRanged(machine.asStack(), intProvider);
     }
 
+    public GTRecipeBuilder inputItemsWeighted(ItemStack input, int min, int max, IntDistribution distribution) {
+        return inputItemsRanged(input, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder inputItemsWeighted(Item input, int min, int max, IntDistribution distribution) {
+        return inputItemsRanged(input, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder inputItemsWeighted(Supplier<? extends ItemLike> input, int min, int max,
+                                              IntDistribution distribution) {
+        return inputItemsRanged(input, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder inputItemsWeighted(TagPrefix orePrefix, Material material, int min, int max,
+                                              IntDistribution distribution) {
+        return inputItemsRanged(orePrefix, material, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder inputItemsWeighted(MachineDefinition machine, int min, int max,
+                                              IntDistribution distribution) {
+        return inputItemsRanged(machine, distribution.build(min, max));
+    }
+
     public GTRecipeBuilder inputItemNbtPredicate(ItemStack stack, NBTPredicate predicate) {
         if (missingIngredientError(0, true, ItemRecipeCapability.CAP, stack::isEmpty)) {
             return this;
@@ -718,6 +742,29 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder outputItemsRanged(MachineDefinition machine, IntProvider intProvider) {
         return outputItemsRanged(machine.asStack(), intProvider);
+    }
+
+    public GTRecipeBuilder outputItemsWeighted(ItemStack output, int min, int max, IntDistribution distribution) {
+        return outputItemsRanged(output, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder outputItemsWeighted(Item output, int min, int max, IntDistribution distribution) {
+        return outputItemsRanged(output, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder outputItemsWeighted(Supplier<? extends ItemLike> output, int min, int max,
+                                               IntDistribution distribution) {
+        return outputItemsRanged(output, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder outputItemsWeighted(TagPrefix orePrefix, Material material, int min, int max,
+                                               IntDistribution distribution) {
+        return outputItemsRanged(orePrefix, material, distribution.build(min, max));
+    }
+
+    public GTRecipeBuilder outputItemsWeighted(MachineDefinition machine, int min, int max,
+                                               IntDistribution distribution) {
+        return outputItemsRanged(machine, distribution.build(min, max));
     }
 
     public GTRecipeBuilder notConsumable(ItemStack itemStack) {
@@ -1010,6 +1057,30 @@ public class GTRecipeBuilder {
         return chancedOutputLogic(FluidRecipeCapability.CAP, logic);
     }
 
+    public GTRecipeBuilder outputLootTable(ResourceLocation lootTable) {
+        if (perTick) {
+            GTCEu.LOGGER.error("Loot table outputs cannot be per tick, id: {}", id);
+            return this;
+        }
+        // each loot table takes one item output slot in recipe viewers
+        warnTooManyIngredients(ItemRecipeCapability.CAP, false, output,
+                data.getList(LootTableOutputs.DATA_KEY, Tag.TAG_COMPOUND).size() + 1);
+        LootTableOutputs.addTo(data, lootTable, tierChanceBoost);
+        return this;
+    }
+
+    public GTRecipeBuilder outputLootTable(ResourceLocation lootTable, ChanceLogic logic) {
+        return outputLootTable(lootTable, logic, tierChanceBoost);
+    }
+
+    public GTRecipeBuilder outputLootTable(ResourceLocation lootTable, ChanceLogic logic, int tierChanceBoost) {
+        int lastTierChanceBoost = this.tierChanceBoost;
+        this.tierChanceBoost = tierChanceBoost;
+        outputLootTable(lootTable);
+        this.tierChanceBoost = lastTierChanceBoost;
+        return chancedItemOutputLogic(logic);
+    }
+
     public GTRecipeBuilder chancedInputLogic(RecipeCapability<?> cap, ChanceLogic logic) {
         this.inputChanceLogic.put(cap, logic);
         return this;
@@ -1030,6 +1101,27 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder chancedTickInputLogic(RecipeCapability<?> cap, ChanceLogic logic) {
         this.tickInputChanceLogic.put(cap, logic);
+        return this;
+    }
+
+    public GTRecipeBuilder perTick(boolean enabled) {
+        return perNTick(1, enabled);
+    }
+
+    public GTRecipeBuilder perNTick(int ticks, boolean enabled) {
+        if (enabled) {
+            if (ticks < 1) GTCEu.LOGGER.error("Tick period must be >= 1", new IllegalArgumentException());
+
+            int existing = data.getInt(GTRecipe.tickPeriodKey);
+
+            if (existing > 0 && existing != ticks)
+                GTCEu.LOGGER.error("Tick period already exists", new IllegalArgumentException());
+
+            if (ticks > 1) data.putInt(GTRecipe.tickPeriodKey, ticks);
+        }
+
+        this.perTick = enabled;
+
         return this;
     }
 
@@ -1083,6 +1175,10 @@ public class GTRecipeBuilder {
         return inputFluidsRanged(FluidIngredient.of(input), intProvider);
     }
 
+    public GTRecipeBuilder inputFluidsWeighted(FluidStack input, int min, int max, IntDistribution distribution) {
+        return inputFluidsRanged(input, distribution.build(min, max));
+    }
+
     public GTRecipeBuilder inputFluids(FluidIngredient... inputs) {
         return input(FluidRecipeCapability.CAP, inputs);
     }
@@ -1110,6 +1206,10 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder outputFluidsRanged(FluidStack output, IntProvider intProvider) {
         return outputFluidsRanged(FluidIngredient.of(output), intProvider);
+    }
+
+    public GTRecipeBuilder outputFluidsWeighted(FluidStack output, int min, int max, IntDistribution distribution) {
+        return outputFluidsRanged(output, distribution.build(min, max));
     }
 
     //////////////////////////////////////

@@ -5,14 +5,12 @@ import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.ILaserContainer;
 import com.gregtechceu.gtceu.api.capability.forge.GTCapability;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
-import com.gregtechceu.gtceu.api.pipenet.IPipeNode;
 import com.gregtechceu.gtceu.common.pipelike.laser.*;
 import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.TaskHandler;
 
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,9 +29,6 @@ import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 
 public class LaserPipeBlockEntity extends PipeBlockEntity<LaserPipeType, LaserPipeProperties> {
-
-    public static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(LaserPipeBlockEntity.class,
-            PipeBlockEntity.MANAGED_FIELD_HOLDER);
 
     @Getter
     protected final EnumMap<Direction, LaserNetHandler> handlers = new EnumMap<>(Direction.class);
@@ -165,33 +160,31 @@ public class LaserPipeBlockEntity extends PipeBlockEntity<LaserPipeType, LaserPi
     @Override
     public void setConnection(Direction side, boolean connected, boolean fromNeighbor) {
         if (!getLevel().isClientSide && connected) {
-            int connections = getConnections();
-            // block connection if any side other than the requested side and its opposite side are already connected.
-            connections &= ~(1 << side.ordinal());
-            connections &= ~(1 << side.getOpposite().ordinal());
-            if (connections != 0) return;
+            if (!canAcceptConnection(side)) return;
 
             // check the same for the targeted pipe
             BlockEntity tile = getLevel().getBlockEntity(getBlockPos().relative(side));
-            if (tile instanceof IPipeNode<?, ?> pipeTile &&
-                    pipeTile.getPipeType().getClass() == this.getPipeType().getClass()) {
-                connections = pipeTile.getConnections();
-                connections &= ~(1 << side.ordinal());
-                connections &= ~(1 << side.getOpposite().ordinal());
-                if (connections != 0) return;
+            if (tile instanceof LaserPipeBlockEntity pipeTile && !pipeTile.canAcceptConnection(side.getOpposite())) {
+                return;
             }
         }
         super.setConnection(side, connected, fromNeighbor);
     }
 
-    @Override
-    public GTToolType getPipeTuneTool() {
-        return GTToolType.WIRE_CUTTER;
+    private boolean canAcceptConnection(Direction side) {
+        int others = getConnections() & ~(1 << side.ordinal());
+        int opposite = 1 << side.getOpposite().ordinal();
+
+        if (getPipeType() == LaserPipeType.MIRROR) {
+            return others == 0 || (Integer.bitCount(others) == 1 && (others & opposite) == 0);
+        }
+
+        return (others & ~opposite) == 0;
     }
 
     @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
+    public GTToolType getPipeTuneTool() {
+        return GTToolType.WIRE_CUTTER;
     }
 
     private static class DefaultLaserContainer implements ILaserContainer {

@@ -7,18 +7,15 @@ import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.fancyconfigurator.MEPartFancyConfigurator;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 import com.gregtechceu.gtceu.config.ConfigHolder;
-import com.gregtechceu.gtceu.integration.ae2.machine.feature.IGridConnectedMachine;
-import com.gregtechceu.gtceu.integration.ae2.machine.feature.multiblock.IMEPart;
+import com.gregtechceu.gtceu.integration.ae2.machine.feature.multiblock.IMEIOPart;
 import com.gregtechceu.gtceu.integration.ae2.machine.trait.GridNodeHolder;
 
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.DropSaved;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DropSaved;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -35,10 +32,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class MEHatchPartMachine extends FluidHatchPartMachine implements IMEPart, IGridConnectedMachine {
-
-    protected static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(MEHatchPartMachine.class,
-            FluidHatchPartMachine.MANAGED_FIELD_HOLDER);
+public abstract class MEHatchPartMachine extends FluidHatchPartMachine implements IMEIOPart {
 
     protected final static int CONFIG_SIZE = 16;
 
@@ -49,6 +43,8 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
     @Getter
     @Setter
     protected boolean isOnline;
+    @Getter
+    @Setter
     @Persisted
     protected boolean exposeAllSides = false;
     @Getter
@@ -58,10 +54,16 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
     protected int ticksPerCycle = Math.max(ConfigHolder.INSTANCE.compat.ae2.updateIntervals,
             ConfigHolder.INSTANCE.compat.ae2.minUpdateIntervals);
 
+    @Getter
     protected final IActionSource actionSource;
 
     public MEHatchPartMachine(IMachineBlockEntity holder, IO io, Object... args) {
-        super(holder, GTValues.UHV, io, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, CONFIG_SIZE, args);
+        this(holder, GTValues.EV, CONFIG_SIZE, io, args);
+    }
+
+    public MEHatchPartMachine(IMachineBlockEntity holder, int tier, int slots, IO io, Object... args) {
+        super(holder, tier, io, FluidHatchPartMachine.INITIAL_TANK_CAPACITY_1X, slots, args);
+
         this.nodeHolder = createNodeHolder();
         this.actionSource = IActionSource.ofMachine(nodeHolder.getMainNode()::getNode);
     }
@@ -69,8 +71,10 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
     @Override
     public void onLoad() {
         super.onLoad();
+
         if (isRemote()) return;
-        getMainNode().setExposedOnSides(exposeAllSides ? EnumSet.allOf(Direction.class) : EnumSet.of(getFrontFacing()));
+
+        updateExposedSides();
     }
 
     protected GridNodeHolder createNodeHolder() {
@@ -84,7 +88,8 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
 
     @Override
     public void onMainNodeStateChanged(IGridNodeListener.State reason) {
-        IGridConnectedMachine.super.onMainNodeStateChanged(reason);
+        IMEIOPart.super.onMainNodeStateChanged(reason);
+
         this.updateTankSubscription();
     }
 
@@ -98,6 +103,11 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
         }
     }
 
+    @Override
+    public void updateSubscription() {
+        updateTankSubscription();
+    }
+
     protected boolean shouldSubscribe() {
         return isWorkingEnabled() && isOnline();
     }
@@ -108,11 +118,6 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
         if (!exposeAllSides) {
             getMainNode().setExposedOnSides(EnumSet.of(newFacing));
         }
-    }
-
-    @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
     }
 
     // By returning false here, we don't allow shift-clicking
@@ -144,14 +149,9 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
         var superResult = super.onScrewdriverClick(playerIn, hand, gridSide, hitResult);
         if (superResult != InteractionResult.PASS) return superResult;
         if (io == IO.BOTH) return InteractionResult.PASS;
-        if (playerIn.isShiftKeyDown()) {
-            exposeAllSides = !exposeAllSides;
-            getMainNode()
-                    .setExposedOnSides(exposeAllSides ? EnumSet.allOf(Direction.class) : EnumSet.of(getFrontFacing()));
-            playerIn.sendSystemMessage(
-                    Component.translatable("gtceu.machine.me.io.expose.description", exposeAllSides));
-            return InteractionResult.sidedSuccess(playerIn.level().isClientSide);
-        }
+
+        if (playerIn.isShiftKeyDown()) return toggleExposeSides(playerIn);
+
         return InteractionResult.PASS;
     }
 }

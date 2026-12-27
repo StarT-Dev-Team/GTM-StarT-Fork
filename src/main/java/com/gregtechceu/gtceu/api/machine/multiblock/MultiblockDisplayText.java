@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
 import com.gregtechceu.gtceu.api.capability.IParallelHatch;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
+import com.gregtechceu.gtceu.api.gui.widget.ComponentPanel;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.pattern.error.PatternError;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
@@ -17,8 +18,6 @@ import com.gregtechceu.gtceu.common.machine.trait.LayeredRecipeLogic;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 import com.gregtechceu.gtceu.utils.GTUtil;
-
-import com.lowdragmc.lowdraglib.gui.widget.ComponentPanelWidget;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -361,11 +360,11 @@ public class MultiblockDisplayText {
             if (!isStructureFormed || !isActive)
                 return this;
             int currentProgress = (int) (progressPercent * 100);
-            double currentInSec = currentDuration / 20.0;
-            double maxInSec = maxDuration / 20.0;
+
             textList.add(Component.translatable("gtceu.multiblock.progress",
-                    String.format("%.2f", (float) currentInSec),
-                    String.format("%.2f", (float) maxInSec), currentProgress));
+                    FormattingUtil.formatDurationShortFixed((long) currentDuration, (long) maxDuration),
+                    FormattingUtil.formatDurationShortFixed((long) maxDuration), currentProgress));
+
             return this;
         }
 
@@ -466,7 +465,8 @@ public class MultiblockDisplayText {
                             countD = countD * runs * function.getBoostedChance(item, recipeTier, chanceTier) /
                                     item.maxChance;
                         }
-                        countD = countD * provider.getMidRoll();
+
+                        countD = countD * provider.getMidRoll(function.getTierDiff(recipeTier, chanceTier));
                     } else {
                         var stacks = ItemRecipeCapability.CAP.of(item.content).getItems();
                         if (stacks.length == 0) continue;
@@ -510,7 +510,8 @@ public class MultiblockDisplayText {
                             amountD = amountD * runs * function.getBoostedChance(fluid, recipeTier, chanceTier) /
                                     fluid.maxChance;
                         }
-                        amountD = amountD * provider.getMidRoll();
+
+                        amountD = amountD * provider.getMidRoll(function.getTierDiff(recipeTier, chanceTier));
                     } else {
                         var stacks = FluidRecipeCapability.CAP.of(fluid.content).getStacks();
                         if (stacks.length == 0) continue;
@@ -751,13 +752,12 @@ public class MultiblockDisplayText {
             var progressPercent = totalDuration == 0 ? 0.0 : totalProgress / (totalDuration * 1.0);
 
             var currentProgress = (int) (progressPercent * 100);
-            var currentInSec = totalProgress / 20.0;
-            var maxInSec = totalDuration / 20.0;
 
             textList.add(Component.literal(""));
             textList.add(Component.translatable("gtceu.multiblock.layered.progress",
-                    String.format("%.2f", (float) currentInSec),
-                    String.format("%.2f", (float) maxInSec), currentProgress));
+                    FormattingUtil.formatDurationShortFixed(totalProgress, totalDuration),
+                    FormattingUtil.formatDurationShortFixed(totalDuration), currentProgress));
+
             return this;
         }
 
@@ -768,7 +768,7 @@ public class MultiblockDisplayText {
 
             textList.add(Component.literal(""));
             textList.add(Component.translatable("gtceu.multiblock.layered.next_step_inputs")
-                    .append(ComponentPanelWidget.withButton(Component.literal(" [")
+                    .append(ComponentPanel.withButton(Component.literal(" [")
                             .append(Component.translatable("gtceu.multiblock.layered.cancel"))
                             .append(Component.literal("]")), "layered_cancel")));
 

@@ -1,157 +1,164 @@
 package com.gregtechceu.gtceu.integration.ae2.gui.widget;
 
+import com.gregtechceu.gtceu.api.gui.GuiTextures;
 import com.gregtechceu.gtceu.integration.ae2.gui.widget.slot.AEConfigSlotWidget;
 import com.gregtechceu.gtceu.integration.ae2.slot.IConfigurableSlot;
+import com.gregtechceu.gtceu.integration.ae2.slot.PortAEInventory;
 
-import com.lowdragmc.lowdraglib.gui.widget.Widget;
-import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
-import com.lowdragmc.lowdraglib.utils.Position;
-import com.lowdragmc.lowdraglib.utils.Size;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
+import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraft.network.chat.Component;
 
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import dev.vfyjxf.taffy.style.AlignItems;
+import dev.vfyjxf.taffy.style.FlexDirection;
 import lombok.Getter;
+import org.jetbrains.annotations.Nullable;
 
-public abstract class ConfigWidget extends WidgetGroup {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+
+public class ConfigWidget extends UIElement {
 
     protected final IConfigurableSlot[] config;
-    protected IConfigurableSlot[] cached;
-    protected Int2ObjectMap<IConfigurableSlot> changeMap = new Int2ObjectOpenHashMap<>();
-    protected IConfigurableSlot[] displayList;
-    protected AmountSetWidget amountSetWidget;
-    protected final static int UPDATE_ID = 1000;
+    protected final IConfigurableSlot[] displayList;
 
     @Getter
     protected final boolean isStocking;
 
-    public ConfigWidget(int x, int y, IConfigurableSlot[] config, boolean isStocking) {
-        super(new Position(x, y), new Size(Math.min(config.length, 8) * 18, (config.length + 7) / 8 * (18 * 2 + 2)));
-        this.isStocking = isStocking;
+    private final BooleanSupplier autoPull;
+    private final Predicate<GenericStack> hasStackInConfig;
+    @Nullable
+    private final Class<? extends AEKey> keyType;
+
+    private static final int SLOTS_PER_ROW = 8;
+    private static final int ROWS_PER_PAGE = 3;
+    private static final int SLOTS_PER_PAGE = SLOTS_PER_ROW * ROWS_PER_PAGE;
+    private static final int ROW_HEIGHT = 18 * 2 + 2;
+    private static final int PAGER_HEIGHT = 14;
+    private static final int PAGER_BUTTON_SIZE = 12;
+
+    private final List<UIElement> pages = new ArrayList<>();
+    private final int pageCount;
+    private int currentPage;
+
+    public ConfigWidget(IConfigurableSlot[] config, boolean isStocking, BooleanSupplier autoPull,
+                        Predicate<GenericStack> hasStackInConfig, @Nullable Class<? extends AEKey> keyType) {
+        this.pageCount = calculatePageCount(config.length);
         this.config = config;
-        this.init();
-        this.amountSetWidget = new AmountSetWidget(31, -50, this);
-        this.addWidget(this.amountSetWidget);
-        this.addWidget(this.amountSetWidget.getAmountText());
-        this.amountSetWidget.setVisible(false);
-        this.amountSetWidget.getAmountText().setVisible(false);
-    }
+        this.isStocking = isStocking;
+        this.autoPull = autoPull;
+        this.hasStackInConfig = hasStackInConfig;
+        this.keyType = keyType;
+        this.displayList = new IConfigurableSlot[config.length];
 
-    @OnlyIn(Dist.CLIENT)
-    public void enableAmountClient(int slotIndex) {
-        this.amountSetWidget.setSlotIndexClient(slotIndex);
-        this.amountSetWidget.setVisible(true);
-        this.amountSetWidget.getAmountText().setVisible(true);
-    }
+        var width = Math.min(config.length, SLOTS_PER_ROW) * 18;
+        var height = calculateHeight(config.length);
+        layout(layout -> layout.width(width).height(height));
 
-    @OnlyIn(Dist.CLIENT)
-    public void disableAmountClient() {
-        this.amountSetWidget.setSlotIndexClient(-1);
-        this.amountSetWidget.setVisible(false);
-        this.amountSetWidget.getAmountText().setVisible(false);
-    }
+        var pagesHeight = Math.min((config.length + SLOTS_PER_ROW - 1) / SLOTS_PER_ROW, ROWS_PER_PAGE) * ROW_HEIGHT;
+        for (int page = 0; page < this.pageCount; page++) {
+            var pageElement = new UIElement();
+            pageElement.layout(layout -> layout.width(width).height(pagesHeight));
+            this.pages.add(pageElement);
+            addChild(pageElement);
+        }
 
-    public void enableAmount(int slotIndex) {
-        this.amountSetWidget.setSlotIndex(slotIndex);
-        this.amountSetWidget.setVisible(true);
-        this.amountSetWidget.getAmountText().setVisible(true);
-    }
+        UIElement row = null;
+        for (int index = 0; index < config.length; index++) {
+            this.displayList[index] = new PortAEInventory.Snapshot();
 
-    public void disableAmount() {
-        this.amountSetWidget.setSlotIndex(-1);
-        this.amountSetWidget.setVisible(false);
-        this.amountSetWidget.getAmountText().setVisible(false);
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.amountSetWidget.isVisible()) {
-            if (this.amountSetWidget.getAmountText().mouseClicked(mouseX, mouseY, button)) {
-                return true;
+            if (index % SLOTS_PER_ROW == 0) {
+                row = new UIElement();
+                row.layout(layout -> layout.flexDirection(FlexDirection.ROW).height(ROW_HEIGHT));
+                this.pages.get(index / SLOTS_PER_PAGE).addChild(row);
             }
+            row.addChild(new AEConfigSlotWidget(this, index));
         }
-        for (Widget w : this.widgets) {
-            if (w instanceof AEConfigSlotWidget slot) {
-                slot.setSelect(false);
-            }
-        }
-        this.disableAmountClient();
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
 
-    abstract void init();
-
-    public abstract boolean hasStackInConfig(GenericStack stack);
-
-    public abstract boolean isAutoPull();
-
-    @Override
-    public void detectAndSendChanges() {
-        super.detectAndSendChanges();
-        this.changeMap.clear();
-        for (int index = 0; index < this.config.length; index++) {
-            IConfigurableSlot newSlot = this.config[index];
-            IConfigurableSlot oldSlot = this.cached[index];
-            GenericStack nConfig = newSlot.getConfig();
-            GenericStack nStock = newSlot.getStock();
-            GenericStack oConfig = oldSlot.getConfig();
-            GenericStack oStock = oldSlot.getStock();
-            if (!areAEStackCountsEqual(nConfig, oConfig) || !areAEStackCountsEqual(nStock, oStock)) {
-                this.changeMap.put(index, newSlot.copy());
-                this.cached[index] = this.config[index].copy();
-                this.gui.holder.markAsDirty();
-            }
-        }
-        if (!this.changeMap.isEmpty()) {
-            this.writeUpdateInfo(UPDATE_ID, buf -> {
-                buf.writeVarInt(this.changeMap.size());
-                for (int index : this.changeMap.keySet()) {
-                    GenericStack sConfig = this.changeMap.get(index).getConfig();
-                    GenericStack sStock = this.changeMap.get(index).getStock();
-                    buf.writeVarInt(index);
-                    if (sConfig != null) {
-                        buf.writeBoolean(true);
-                        GenericStack.writeBuffer(sConfig, buf);
-                    } else {
-                        buf.writeBoolean(false);
-                    }
-                    if (sStock != null) {
-                        buf.writeBoolean(true);
-                        GenericStack.writeBuffer(sStock, buf);
-                    } else {
-                        buf.writeBoolean(false);
-                    }
-                }
-            });
+        if (this.pageCount > 1) {
+            createPageControls(width);
+            showPage(0);
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    @Override
-    public void readUpdateInfo(int id, FriendlyByteBuf buffer) {
-        super.readUpdateInfo(id, buffer);
-        if (id == UPDATE_ID) {
-            int size = buffer.readVarInt();
-            for (int i = 0; i < size; i++) {
-                int index = buffer.readVarInt();
-                IConfigurableSlot slot = this.displayList[index];
-                if (buffer.readBoolean()) {
-                    slot.setConfig(GenericStack.readBuffer(buffer));
-                } else {
-                    slot.setConfig(null);
-                }
-                if (buffer.readBoolean()) {
-                    slot.setStock(GenericStack.readBuffer(buffer));
-                } else {
-                    slot.setStock(null);
-                }
-            }
+    private static int calculatePageCount(int slots) {
+        return (slots + SLOTS_PER_PAGE - 1) / SLOTS_PER_PAGE;
+    }
+
+    private static int calculateHeight(int slots) {
+        int rows = Math.min((slots + SLOTS_PER_ROW - 1) / SLOTS_PER_ROW, ROWS_PER_PAGE);
+
+        return rows * ROW_HEIGHT + (calculatePageCount(slots) > 1 ? PAGER_HEIGHT : 0);
+    }
+
+    private void createPageControls(int width) {
+        var controls = new UIElement();
+        controls.layout(layout -> layout.flexDirection(FlexDirection.ROW).alignItems(AlignItems.CENTER)
+                .width(width).height(PAGER_HEIGHT));
+
+        var label = new Label();
+        label.layout(layout -> layout.flex(1).heightPercent(100));
+        label.textStyle(style -> style.textColor(0xFF404040).textShadow(false)
+                .textAlignHorizontal(Horizontal.CENTER).textAlignVertical(Vertical.CENTER));
+        label.addEventListener(UIEvents.TICK,
+                event -> label.setText(Component.literal(this.currentPage + 1 + " / " + this.pageCount)));
+
+        controls.addChildren(createPageButton(GuiTextures.BUTTON_PAGE_LEFT, -1), label,
+                createPageButton(GuiTextures.BUTTON_PAGE_RIGHT, 1));
+        addChild(controls);
+    }
+
+    private Button createPageButton(IGuiTexture icon, int direction) {
+        var button = new Button();
+        button.noText();
+        button.layout(layout -> layout.width(PAGER_BUTTON_SIZE).height(PAGER_BUTTON_SIZE).paddingAll(0));
+        button.buttonStyle(style -> {
+            var texture = IGuiTexture.group(GuiTextures.BUTTON, icon);
+            style.baseTexture(texture).hoverTexture(GuiTextures.highlighted(texture))
+                    .pressedTexture(GuiTextures.highlighted(texture));
+        });
+        button.setOnClick(event -> showPage(this.currentPage + direction));
+        return button;
+    }
+
+    private void showPage(int newPage) {
+        this.currentPage = Math.floorMod(newPage, this.pageCount);
+
+        for (int index = 0; index < this.pages.size(); index++) {
+            this.pages.get(index).setDisplay(index == this.currentPage);
         }
+    }
+
+    public boolean hasStackInConfig(GenericStack stack) {
+        return this.hasStackInConfig.test(stack);
+    }
+
+    public boolean isAutoPull() {
+        return this.autoPull.getAsBoolean();
+    }
+
+    public boolean acceptsKey(AEKey key) {
+        return this.keyType == null || this.keyType.isInstance(key);
+    }
+
+    public boolean acceptsItems() {
+        return this.keyType == null || this.keyType == AEItemKey.class;
+    }
+
+    public boolean acceptsFluids() {
+        return this.keyType == null || this.keyType == AEFluidKey.class;
     }
 
     public final IConfigurableSlot getConfig(int index) {
@@ -160,15 +167,5 @@ public abstract class ConfigWidget extends WidgetGroup {
 
     public final IConfigurableSlot getDisplay(int index) {
         return this.displayList[index];
-    }
-
-    protected final boolean areAEStackCountsEqual(GenericStack s1, GenericStack s2) {
-        if (s2 == s1) {
-            return true;
-        }
-        if (s1 != null && s2 != null) {
-            return s1.amount() == s2.amount() && s1.what().matches(s2);
-        }
-        return false;
     }
 }

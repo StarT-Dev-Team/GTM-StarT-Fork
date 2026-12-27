@@ -1,9 +1,9 @@
 package com.gregtechceu.gtceu.integration.emi.multipage;
 
 import com.gregtechceu.gtceu.GTCEu;
-import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
-import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.api.gui.widget.PatternPreviewWidget;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
+import com.gregtechceu.gtceu.integration.emi.recipe.GTRecipeEMICategory;
 
 import net.minecraft.network.chat.Component;
 
@@ -20,12 +20,9 @@ public class MultiblockInfoEmiCategory extends EmiRecipeCategory {
     }
 
     public static void registerDisplays(EmiRegistry registry) {
-        GTRegistries.MACHINES.values().stream()
-                .filter(MultiblockMachineDefinition.class::isInstance)
-                .map(MultiblockMachineDefinition.class::cast)
-                .filter(MultiblockMachineDefinition::isRenderXEIPreview)
+        PatternPreviewWidget.getMultiblockPreviews().stream()
                 .map(MultiblockInfoEmiRecipe::new)
-                .forEach(registry::addRecipe);
+                .forEach(recipe -> GTRecipeEMICategory.addSafely(registry, recipe));
     }
 
     @Override

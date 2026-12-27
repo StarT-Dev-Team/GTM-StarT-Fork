@@ -23,12 +23,10 @@ import com.gregtechceu.gtceu.common.cover.MachineControllerCover;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTMath;
 
-import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
-import com.lowdragmc.lowdraglib.syncdata.IEnhancedManaged;
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.annotation.UpdateListener;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.UpdateListener;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -49,7 +47,7 @@ import org.jetbrains.annotations.VisibleForTesting;
 
 import java.util.*;
 
-public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWorkable, IFancyTooltip {
+public class RecipeLogic extends MachineTrait implements IWorkable, IFancyTooltip {
 
     public enum Status implements StringRepresentable {
 
@@ -58,17 +56,19 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
         WAITING("waiting"),
         SUSPEND("suspend");
 
-        @Getter
         private final String serializedName;
 
         Status(String name) {
             this.serializedName = name;
         }
+
+        @Override
+        public String getSerializedName() {
+            return serializedName;
+        }
     }
 
     public static final EnumProperty<RecipeLogic.Status> STATUS_PROPERTY = GTMachineModelProperties.RECIPE_LOGIC_STATUS;
-    public static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(RecipeLogic.class);
-
     public final IRecipeLogicMachine machine;
     public List<GTRecipe> lastFailedMatches;
 
@@ -121,6 +121,8 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
     @Setter
     @DescSynced
     protected int progress;
+    @Persisted
+    protected int tickCounter;
     @Getter
     @Persisted
     @DescSynced
@@ -147,13 +149,13 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
     }
 
     @SuppressWarnings("unused")
-    protected void onStatusSynced(Status newValue, Status oldValue) {
+    protected void onStatusSynced(Status oldValue, Status newValue) {
         scheduleRenderUpdate();
         updateSound();
     }
 
     @SuppressWarnings("unused")
-    protected void onActiveSynced(boolean newActive, boolean oldActive) {
+    protected void onActiveSynced(boolean oldActive, boolean newActive) {
         scheduleRenderUpdate();
     }
 
@@ -166,6 +168,7 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
         lastOriginRecipe = null;
         consecutiveRecipes = 0;
         progress = 0;
+        tickCounter = 0;
         duration = 0;
         isActive = false;
         lastFailedMatches = null;
@@ -296,9 +299,16 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
                         return;
                     }
                     progress++;
+                    tickCounter++;
                     totalContinuousRunningTime++;
                 } else {
-                    setWaiting(handleTick.reasonComponent());
+                    Component reason = handleTick.reasonComponent();
+                    int period = lastRecipe.getTickPeriod();
+
+                    if (period > 1 && tickCounter % period == 0) reason = reason.copy().append(" ")
+                            .append(Component.translatable("gtceu.recipe_logic.every_n_ticks", period));
+
+                    setWaiting(reason);
 
                     // Machine isn't getting enough power, suspend after 5 attempts.
                     if (handleTick.io() == IO.IN && handleTick.capability() == EURecipeCapability.CAP) {
@@ -335,7 +345,9 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
     }
 
     protected void regressRecipe() {
-        if (progress > 0 && machine.regressWhenWaiting()) {
+        boolean waitingOnFire = lastRecipe != null && lastRecipe.getTickPeriod() > 1 &&
+                tickCounter % lastRecipe.getTickPeriod() == 0;
+        if (progress > 0 && machine.regressWhenWaiting() && !waitingOnFire) {
             this.progress = Math.max(1, progress - 2);
         }
     }
@@ -385,6 +397,9 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
     public ActionResult handleTickRecipe(GTRecipe recipe) {
         if (!recipe.hasTick()) return ActionResult.SUCCESS;
 
+        int period = recipe.getTickPeriod();
+        if (period > 1 && tickCounter % period != 0) recipe = recipe.getEUCWUOnlyTickRecipe();
+
         var result = RecipeHelper.matchTickRecipe(machine, recipe);
         if (!result.isSuccess()) return result;
 
@@ -400,6 +415,7 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
             setStatus(Status.IDLE);
             consecutiveRecipes = 0;
             progress = 0;
+            tickCounter = 0;
             duration = 0;
             isActive = false;
             return;
@@ -579,11 +595,6 @@ public class RecipeLogic extends MachineTrait implements IEnhancedManaged, IWork
 
     // Remains for legacy + for subclasses
     public void inValid() {}
-
-    @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
-    }
 
     //////////////////////////////////////
     // ******** MISC *********//

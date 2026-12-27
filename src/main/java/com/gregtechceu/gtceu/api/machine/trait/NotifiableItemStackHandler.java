@@ -7,15 +7,15 @@ import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.recipe.DummyCraftingContainer;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.RecipeTransaction;
 import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient;
 import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 import com.gregtechceu.gtceu.utils.GTTransferUtils;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -31,14 +31,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ingredient>
                                         implements ICapabilityTrait, IItemHandlerModifiable {
 
-    public static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(
-            NotifiableItemStackHandler.class, NotifiableRecipeHandlerTrait.MANAGED_FIELD_HOLDER);
     @Getter
     public final IO handlerIO;
     @Getter
@@ -55,6 +54,9 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
     @Getter
     @Setter
     private int basePriority;
+
+    @Setter
+    protected BooleanSupplier isIODisabled = () -> false;
 
     public NotifiableItemStackHandler(MetaMachine machine, int slots, @NotNull IO handlerIO, @NotNull IO capabilityIO,
                                       IntFunction<CustomItemStackHandler> storageFactory, int basePriority) {
@@ -90,11 +92,6 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
     }
 
     @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
-    }
-
-    @Override
     public List<Ingredient> handleRecipeInner(IO io, GTRecipe recipe, List<Ingredient> left, boolean simulate) {
         return handleRecipe(io, recipe, left, simulate, handlerIO, storage);
     }
@@ -115,6 +112,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
         // Necessary for simulation since we don't actually modify the slot's contents
         // Doesn't hurt for execution, and definitely cheaper than copying the entire storage
         ItemStack[] visited = new ItemStack[storage.getSlots()];
+        boolean recordUndo = !simulate && RecipeTransaction.isActive();
         for (var it = left.listIterator(); it.hasNext();) {
             var ingredient = it.next();
             if (ingredient.isEmpty()) {
@@ -141,15 +139,29 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
                     output = items[0];
                 }
                 amount = output.getCount();
-            } else {
-                items = ingredient.getItems();
-                if (items.length == 0 || items[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-                if (ingredient instanceof SizedIngredient si) amount = si.getAmount();
-                else amount = items[0].getCount();
-            }
+            } else if (io == IO.IN && ingredient instanceof SizedIngredient si &&
+                    !(si.getInner() instanceof IntProviderIngredient)) {
+                        // Reads the amount from the ingredient without building a stack array
+                        var innerItems = si.getInner().getItems();
+
+                        amount = si.getAmount();
+
+                        if (amount <= 0 || innerItems.length == 0 || innerItems[0].isEmpty()) {
+                            it.remove();
+
+                            continue;
+                        }
+
+                        items = null;
+                    } else {
+                        items = ingredient.getItems();
+                        if (items.length == 0 || items[0].isEmpty()) {
+                            it.remove();
+                            continue;
+                        }
+                        if (ingredient instanceof SizedIngredient si) amount = si.getAmount();
+                        else amount = items[0].getCount();
+                    }
 
             for (int slot = 0; slot < storage.getSlots(); ++slot) {
                 ItemStack current = visited[slot] == null ? storage.getStackInSlot(slot) : visited[slot];
@@ -158,6 +170,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
                 if (io == IO.IN) {
                     if (current.isEmpty()) continue;
                     if (ingredient.test(current)) {
+                        if (recordUndo && visited[slot] == null) recordSlotUndo(storage, slot);
                         var extracted = getActioned(storage, slot, recipe.ingredientActions);
                         if (extracted == null) extracted = storage.extractItem(slot, Math.min(count, amount), simulate);
                         if (!extracted.isEmpty()) {
@@ -171,6 +184,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
                     // Only try this slot if not visited or if visited with the same type of item
                     if (visited[slot] == null || GTUtil.isSameItemSameTags(visited[slot], output)) {
                         if (count < output.getMaxStackSize() && count < storage.getSlotLimit(slot)) {
+                            if (recordUndo && visited[slot] == null) recordSlotUndo(storage, slot);
                             var remainder = getActioned(storage, slot, recipe.ingredientActions);
                             if (remainder == null) remainder = storage.insertItem(slot, output, simulate);
                             if (remainder.getCount() < amount) {
@@ -201,6 +215,11 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
         if (changed && !simulate) listener.run();
 
         return left.isEmpty() ? null : left;
+    }
+
+    private static void recordSlotUndo(CustomItemStackHandler storage, int slot) {
+        var previous = storage.getStackInSlot(slot).copy();
+        RecipeTransaction.record(() -> storage.setStackInSlot(slot, previous));
     }
 
     private static @Nullable ItemStack getActioned(CustomItemStackHandler storage, int index, List<?> actions) {
@@ -305,10 +324,9 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
     @NotNull
     @Override
     public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-        if (canCapInput()) {
-            return storage.insertItem(slot, stack, simulate);
-        }
-        return stack;
+        if (!canCapInput()) return stack;
+        if (isIODisabled.getAsBoolean()) return stack;
+        return storage.insertItem(slot, stack, simulate);
     }
 
     public ItemStack insertItemInternal(int slot, @NotNull ItemStack stack, boolean simulate) {
@@ -318,10 +336,9 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Ing
     @NotNull
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        if (canCapOutput()) {
-            return storage.extractItem(slot, amount, simulate);
-        }
-        return ItemStack.EMPTY;
+        if (!canCapOutput()) return ItemStack.EMPTY;
+        if (isIODisabled.getAsBoolean()) return ItemStack.EMPTY;
+        return storage.extractItem(slot, amount, simulate);
     }
 
     public ItemStack extractItemInternal(int slot, int amount, boolean simulate) {

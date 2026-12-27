@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator.indicators;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
@@ -77,9 +78,13 @@ public class SurfaceIndicatorGenerator extends IndicatorGenerator {
     }
 
     public SurfaceIndicatorGenerator surfaceRock(Material material) {
-        validateSurfaceRockMaterial(material);
+        try {
+            validateSurfaceRockMaterial(material);
+            this.block = Either.right(material);
+        } catch (IllegalArgumentException e) {
+            GTCEu.LOGGER.debug("Missing requested surface indicator for material {}", material);
+        }
 
-        this.block = Either.right(material);
         return this;
     }
 

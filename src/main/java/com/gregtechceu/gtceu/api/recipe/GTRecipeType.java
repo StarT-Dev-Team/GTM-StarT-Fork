@@ -11,14 +11,16 @@ import com.gregtechceu.gtceu.api.recipe.ui.LayeredRecipeUIHelper;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
+import com.gregtechceu.gtceu.integration.xei.widgets.GTCoilRecipeWidget;
 import com.gregtechceu.gtceu.integration.xei.widgets.GTRecipeWidget;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 
-import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
-import com.lowdragmc.lowdraglib.gui.texture.ProgressTexture;
-import com.lowdragmc.lowdraglib.gui.texture.ResourceTexture;
-import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
-import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.Label;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -101,6 +103,13 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     private int minRecipeConditions = 0;
     @Getter
     private boolean layered;
+    /**
+     * Needed for slots added by {@link #setUiBuilder} or {@link #setWidgetFactory}.
+     */
+    @Getter
+    @Setter
+    @Nullable
+    private BiConsumer<GTRecipe, XeiIngredientCollector> xeiIngredients;
 
     public GTRecipeType(ResourceLocation registryName, String group, RecipeType<?>... proxyRecipes) {
         this.registryName = registryName;
@@ -176,19 +185,31 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
         return this;
     }
 
-    public GTRecipeType setProgressBar(ResourceTexture progressBar, ProgressTexture.FillDirection moveType) {
+    public GTRecipeType setProgressBar(SpriteTexture progressBar, FillDirection moveType) {
         this.recipeUI.setProgressBar(progressBar, moveType);
         return this;
     }
 
-    public GTRecipeType setSteamProgressBar(SteamTexture progressBar, ProgressTexture.FillDirection moveType) {
+    public GTRecipeType setSteamProgressBar(SteamTexture progressBar, FillDirection moveType) {
         this.recipeUI.setSteamProgressBarTexture(progressBar);
         this.recipeUI.setSteamMoveType(moveType);
         return this;
     }
 
-    public GTRecipeType setUiBuilder(BiConsumer<GTRecipe, WidgetGroup> uiBuilder) {
+    public GTRecipeType setUiBuilder(BiConsumer<GTRecipe, UIElement> uiBuilder) {
         this.recipeUI.setUiBuilder(uiBuilder);
+        return this;
+    }
+
+    public GTRecipeType setWidgetFactory(Function<GTRecipe, GTRecipeWidget> widgetFactory) {
+        this.recipeUI.setWidgetFactory(widgetFactory);
+
+        return this;
+    }
+
+    public GTRecipeType setMinWidth(int minWidth) {
+        this.recipeUI.setMinWidth(minWidth);
+
         return this;
     }
 
@@ -205,6 +226,12 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     public GTRecipeType addDataInfoFull(Function<CustomDataInfoConfiguration, CustomDataInfoResult> dataInfo) {
         this.dataInfos.add(dataInfo);
         return this;
+    }
+
+    public GTRecipeType addCoilDataInfo() {
+        return addDataInfoFull(config -> new CustomDataInfoResult(Component.empty(), (label, widget) -> {
+            if (widget instanceof GTCoilRecipeWidget coilWidget) coilWidget.setRecipeCoilText(label);
+        }));
     }
 
     public GTRecipeType addDataInfo(Function<CompoundTag, String> dataInfo) {
@@ -360,6 +387,16 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
         return Collections.unmodifiableSet(categoryMap.keySet());
     }
 
+    /**
+     * Like {@link #getCategories()} but always includes the main category. Proxy-only types (furnace, blast furnace,
+     * smoker) have no GT recipes in the map on a remote client, so they would otherwise get no workstations.
+     */
+    public Set<GTRecipeCategory> getCategoriesWithMain() {
+        Set<GTRecipeCategory> categories = new ObjectLinkedOpenHashSet<>(categoryMap.keySet());
+        categories.add(category);
+        return categories;
+    }
+
     public Set<GTRecipe> getRecipesInCategory(GTRecipeCategory category) {
         return Collections.unmodifiableSet(categoryMap.getOrDefault(category, Set.of()));
     }
@@ -383,5 +420,5 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
 
     public record CustomDataInfoConfiguration(GTRecipe recipe) {}
 
-    public record CustomDataInfoResult(Component label, @Nullable BiConsumer<LabelWidget, GTRecipeWidget> consumer) {}
+    public record CustomDataInfoResult(Component label, @Nullable BiConsumer<Label, GTRecipeWidget> consumer) {}
 }

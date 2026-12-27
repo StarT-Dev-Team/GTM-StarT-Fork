@@ -34,7 +34,7 @@ public class BlockLang {
 
         // Substation capacitors
         provider.add("block.gtceu.substation_capacitor.tooltip_empty", "§7For filling space in your Power Substation");
-        provider.add("block.gtceu.substation_capacitor.tooltip_filled", "§cEnergy Capacity: §f%d EU");
+        provider.add("block.gtceu.substation_capacitor.tooltip_filled", "§cEnergy Capacity: §f%s");
 
         // Casings
         replace(provider, "block.gtceu.bronze_brick_casing", "Bricked Bronze Casing");
@@ -97,6 +97,8 @@ public class BlockLang {
                 "Slightly larger than TNT, drops all destroyed Blocks as Items");
         provider.add("block.gtceu.itnt.drops_tooltip", "Much larger than TNT, drops all destroyed Blocks as Items");
 
+        provider.add("block.gtceu.mirror_laser_pipe.tooltip",
+                "§7Transmitting power with §fno loss§7 around corners only");
         provider.add("block.gtceu.normal_laser_pipe.tooltip",
                 "§7Transmitting power with §fno loss§7 in straight lines");
         provider.add("block.gtceu.normal_optical_pipe.tooltip", "§7Transmitting §fComputation§7 or §fResearch Data§7");

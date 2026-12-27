@@ -2,13 +2,14 @@ package com.gregtechceu.gtceu.api.pattern.predicates;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.pattern.MultiblockState;
 import com.gregtechceu.gtceu.api.pattern.TraceabilityPredicate;
 import com.gregtechceu.gtceu.api.pattern.error.PatternStringError;
 import com.gregtechceu.gtceu.api.pattern.error.SinglePredicateError;
 import com.gregtechceu.gtceu.data.lang.LangHandler;
 
-import com.lowdragmc.lowdraglib.utils.BlockInfo;
+import com.lowdragmc.lowdraglib2.utils.data.BlockInfo;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -49,6 +50,8 @@ public class SimplePredicate {
     public IO io = IO.BOTH;
     public String slotName;
     public String nbtParser;
+    @Nullable
+    public PartAbility partAbility;
 
     public final String type;
 

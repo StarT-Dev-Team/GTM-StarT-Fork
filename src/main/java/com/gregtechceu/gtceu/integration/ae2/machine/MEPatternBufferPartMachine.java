@@ -16,27 +16,28 @@ import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerList;
+import com.gregtechceu.gtceu.api.recipe.RecipeTransaction;
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
+import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredient;
 import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
-import com.gregtechceu.gtceu.common.data.machines.GTAEMachines;
+import com.gregtechceu.gtceu.common.data.machines.GTMachineUtils;
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
+import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.integration.ae2.gui.widget.AETextInputButtonWidget;
+import com.gregtechceu.gtceu.integration.ae2.gui.widget.MEStatusLabel;
 import com.gregtechceu.gtceu.integration.ae2.gui.widget.slot.AEPatternViewSlotWidget;
 import com.gregtechceu.gtceu.integration.ae2.machine.trait.InternalSlotRecipeHandler;
+import com.gregtechceu.gtceu.integration.ae2.utils.AE2PatternCircuitHandler;
 import com.gregtechceu.gtceu.utils.GTMath;
 import com.gregtechceu.gtceu.utils.ItemStackHashStrategy;
 
-import com.lowdragmc.lowdraglib.gui.texture.GuiTextureGroup;
-import com.lowdragmc.lowdraglib.gui.util.ClickData;
-import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
-import com.lowdragmc.lowdraglib.gui.widget.Widget;
-import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
-import com.lowdragmc.lowdraglib.syncdata.IContentChangeAware;
-import com.lowdragmc.lowdraglib.syncdata.ITagSerializable;
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.gui.texture.GuiTextureGroup;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
+import com.lowdragmc.lowdraglib2.syncdata.IContentChangeAware;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -50,6 +51,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraftforge.common.util.INBTSerializable;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidType;
 
@@ -63,11 +65,13 @@ import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.*;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageHelper;
-import appeng.crafting.pattern.EncodedPatternItem;
 import appeng.crafting.pattern.ProcessingPatternItem;
 import appeng.helpers.patternprovider.PatternContainer;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
+import dev.vfyjxf.taffy.style.AlignItems;
+import dev.vfyjxf.taffy.style.FlexDirection;
+import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.objects.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -87,14 +91,20 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class MEPatternBufferPartMachine extends MEBusPartMachine
                                         implements ICraftingProvider, PatternContainer, IDataStickInteractable {
 
-    protected static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(
-            MEPatternBufferPartMachine.class, MEBusPartMachine.MANAGED_FIELD_HOLDER);
-    protected static final int MAX_PATTERN_COUNT = 27;
+    public static final int BASE_PATTERN_COUNT = 27;
+    public static final int PATTERNS_PER_TIER = 9;
+
+    public static int patternCountForTier(int tier) {
+        return BASE_PATTERN_COUNT + PATTERNS_PER_TIER * Math.max(0, tier - GTMachineUtils.ME_PATTERN_BUFFER_TIERS[0]);
+    }
+
+    @Getter
+    private final int patternCount;
     private final InternalInventory internalPatternInventory = new InternalInventory() {
 
         @Override
         public int size() {
-            return MAX_PATTERN_COUNT;
+            return MEPatternBufferPartMachine.this.patternCount;
         }
 
         @Override
@@ -112,9 +122,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
     @Getter
     @Persisted
-    @DescSynced // Maybe an Expansion Option in the future? a bit redundant for rn. Maybe Packdevs want to add their own
-                // version.
-    private final CustomItemStackHandler patternInventory = new CustomItemStackHandler(MAX_PATTERN_COUNT);
+    @DescSynced
+    private final CustomItemStackHandler patternInventory;
 
     @Getter
     @Persisted
@@ -126,9 +135,9 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
     @Getter
     @Persisted
-    protected final InternalSlot[] internalInventory = new InternalSlot[MAX_PATTERN_COUNT];
+    protected final InternalSlot[] internalInventory;
 
-    private final BiMap<IPatternDetails, InternalSlot> detailsSlotMap = HashBiMap.create(MAX_PATTERN_COUNT);
+    private final BiMap<IPatternDetails, InternalSlot> detailsSlotMap;
 
     @DescSynced
     @Persisted
@@ -147,13 +156,22 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     @Nullable
     protected TickableSubscription updateSubs;
 
-    public MEPatternBufferPartMachine(IMachineBlockEntity holder, Object... args) {
-        super(holder, IO.IN, args);
+    public MEPatternBufferPartMachine(IMachineBlockEntity holder, int tier, Object... args) {
+        super(holder, tier, IO.IN, args);
+
+        this.patternCount = patternCountForTier(tier);
+        this.patternInventory = new CustomItemStackHandler(this.patternCount);
+        this.internalInventory = new InternalSlot[this.patternCount];
+        this.detailsSlotMap = HashBiMap.create(this.patternCount);
+
         this.patternInventory.setFilter(stack -> stack.getItem() instanceof ProcessingPatternItem);
+
         for (int i = 0; i < this.internalInventory.length; i++) {
             this.internalInventory[i] = new InternalSlot();
         }
+
         getMainNode().addService(ICraftingProvider.class, this);
+
         this.shareInventory = new NotifiableItemStackHandler(this, 9, IO.IN, IO.NONE);
         this.shareTank = new NotifiableFluidTank(this, 9, 8 * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE);
         this.internalRecipeHandler = new InternalSlotRecipeHandler(this, internalInventory);
@@ -171,7 +189,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                         this.detailsSlotMap.put(patternDetails, this.internalInventory[i]);
                     }
                 }
-                needPatternSync = true;
+
+                markPatternSync();
             }));
         }
     }
@@ -203,11 +222,24 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         this.updateSubscription();
     }
 
-    protected void updateSubscription() {
-        if (getMainNode().isOnline()) {
+    @Override
+    protected boolean shouldSubscribe() {
+        return false;
+    }
+
+    // Collects pattern changes and sends one update to AE2 on the next tick
+    protected void markPatternSync() {
+        this.needPatternSync = true;
+
+        updateSubscription();
+    }
+
+    public void updateSubscription() {
+        if (needPatternSync && getMainNode().isOnline()) {
             updateSubs = subscribeServerTick(updateSubs, this::update);
         } else if (updateSubs != null) {
             updateSubs.unsubscribe();
+
             updateSubs = null;
         }
     }
@@ -217,6 +249,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             ICraftingProvider.requestUpdate(getMainNode());
             this.needPatternSync = false;
         }
+
+        updateSubscription();
     }
 
     public void addProxy(MEPatternBufferProxyPartMachine proxy) {
@@ -242,11 +276,9 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         return Collections.unmodifiableSet(proxyMachines);
     }
 
-    private void refundAll(ClickData clickData) {
-        if (!clickData.isRemote) {
-            for (InternalSlot internalSlot : internalInventory) {
-                internalSlot.refund();
-            }
+    private void refundAll(UIEvent event) {
+        for (InternalSlot internalSlot : internalInventory) {
+            internalSlot.refund();
         }
     }
 
@@ -263,7 +295,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             internalInv.refund();
         }
 
-        needPatternSync = true;
+        markPatternSync();
     }
 
     //////////////////////////////////////
@@ -275,7 +307,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 new GuiTextureGroup(GuiTextures.BUTTON, GuiTextures.REFUND_OVERLAY), this::refundAll)
                 .setTooltips(List.of(Component.translatable("gui.gtceu.refund_all.desc"))));
         if (isHasCircuitSlot() && isCircuitSlotEnabled()) {
-            configuratorPanel.attachConfigurators(new CircuitFancyConfigurator(circuitInventory.storage));
+            configuratorPanel.attachConfigurators(new CircuitFancyConfigurator(this));
         }
         configuratorPanel.attachConfigurators(new FancyInvConfigurator(
                 shareInventory.storage, Component.translatable("gui.gtceu.share_inventory.title"))
@@ -290,41 +322,33 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     @Override
-    public Widget createUIWidget() {
-        int rowSize = 9;
-        int colSize = 3;
-        var group = new WidgetGroup(0, 0, 18 * rowSize + 16, 18 * colSize + 16);
+    public UIElement createUIWidget() {
         int index = 0;
-        for (int y = 0; y < colSize; ++y) {
-            for (int x = 0; x < rowSize; ++x) {
-                int finalI = index;
-                var slot = new AEPatternViewSlotWidget(patternInventory, index++, 8 + x * 18, 14 + y * 18)
-                        .setOccupiedTexture(GuiTextures.SLOT)
-                        .setItemHook(stack -> {
-                            if (!stack.isEmpty() && stack.getItem() instanceof EncodedPatternItem iep) {
-                                final ItemStack out = iep.getOutput(stack);
-                                if (!out.isEmpty()) {
-                                    return out;
-                                }
-                            }
-                            return stack;
-                        })
-                        .setChangeListener(() -> onPatternChange(finalI))
-                        .setBackground(GuiTextures.SLOT, GuiTextures.PATTERN_OVERLAY);
-                group.addWidget(slot);
-            }
-        }
-        // ME Network status
-        group.addWidget(new LabelWidget(
-                8,
-                2,
-                () -> this.isOnline ? "gtceu.gui.me_network.online" : "gtceu.gui.me_network.offline"));
+        int rowSize = 9;
+        int colSize = (this.patternCount + rowSize - 1) / rowSize;
+        var group = new UIElement();
+        group.layout(layout -> layout.paddingHorizontal(8).paddingTop(2));
 
-        group.addWidget(new AETextInputButtonWidget(18 * rowSize + 8 - 70, 2, 70, 10)
+        var header = new UIElement();
+        header.layout(layout -> layout.flexDirection(FlexDirection.ROW).alignItems(AlignItems.CENTER)
+                .width(18 * rowSize).height(12).marginBottom(2));
+        var rename = new AETextInputButtonWidget()
                 .setText(customName)
                 .setOnConfirm(this::setCustomName)
-                .setButtonTooltips(Component.translatable("gui.gtceu.rename.desc")));
+                .setButtonTooltips(Component.translatable("gui.gtceu.rename.desc"));
+        rename.layout(layout -> layout.positionType(TaffyPosition.ABSOLUTE).right(0).top(1).width(70).height(10));
+        header.addChildren(new MEStatusLabel(() -> this.isOnline), rename);
+        group.addChild(header);
 
+        for (int y = 0; y < colSize; ++y) {
+            var row = new UIElement();
+            row.layout(layout -> layout.flexDirection(FlexDirection.ROW));
+            for (int x = 0; x < rowSize; ++x) {
+                int finalI = index;
+                row.addChild(new AEPatternViewSlotWidget(patternInventory, index++, () -> onPatternChange(finalI)));
+            }
+            group.addChild(row);
+        }
         return group;
     }
 
@@ -338,6 +362,16 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         if (!isFormed() || !getMainNode().isActive() || !detailsSlotMap.containsKey(patternDetails) ||
                 !checkInput(inputHolder)) {
             return false;
+        }
+
+        if (ConfigHolder.INSTANCE.compat.ae2.pastingOnHatch) {
+            int circuitConfig = AE2PatternCircuitHandler.getCircuitConfig(patternDetails, inputHolder);
+            if (circuitConfig >= 0) {
+                AE2PatternCircuitHandler.stripCircuitFromInputHolder(inputHolder);
+                if (isHasCircuitSlot() && isCircuitSlotEnabled() && !isCircuitPastingBlocked()) {
+                    getCircuitInventory().setStackInSlot(0, IntCircuitBehaviour.stack(circuitConfig));
+                }
+            }
         }
 
         var slot = detailsSlotMap.get(patternDetails);
@@ -362,11 +396,6 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             if (illegal) return false;
         }
         return true;
-    }
-
-    @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
     }
 
     @Override
@@ -408,13 +437,13 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         } else {
             if (!customName.isEmpty()) {
                 return new PatternContainerGroup(
-                        AEItemKey.of(GTAEMachines.ME_PATTERN_BUFFER.getItem()),
+                        AEItemKey.of(getDefinition().getItem()),
                         Component.literal(customName),
                         Collections.emptyList());
             } else {
                 return new PatternContainerGroup(
-                        AEItemKey.of(GTAEMachines.ME_PATTERN_BUFFER.getItem()),
-                        GTAEMachines.ME_PATTERN_BUFFER.get().getDefinition().getItem().getDescription(),
+                        AEItemKey.of(getDefinition().getItem()),
+                        getDefinition().getItem().getDescription(),
                         Collections.emptyList());
             }
         }
@@ -436,23 +465,30 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
     public BufferData mergeInternalSlots() {
         var items = new Object2LongOpenCustomHashMap<>(ItemStackHashStrategy.comparingAllButCount());
-        var fluids = new Object2LongOpenHashMap<FluidStack>();
+        var fluidKeys = new Object2LongOpenHashMap<AEFluidKey>();
+
         for (InternalSlot slot : internalInventory) {
-            slot.itemInventory.object2LongEntrySet().fastForEach(e -> items.addTo(e.getKey(), e.getLongValue()));
-            slot.fluidInventory.object2LongEntrySet().fastForEach(e -> fluids.addTo(e.getKey(), e.getLongValue()));
+            slot.itemInventory.object2LongEntrySet()
+                    .fastForEach(e -> items.addTo(e.getKey().getReadOnlyStack(), e.getLongValue()));
+            slot.fluidInventory.object2LongEntrySet()
+                    .fastForEach(e -> fluidKeys.addTo(e.getKey(), e.getLongValue()));
         }
+
+        var fluids = new Object2LongOpenHashMap<FluidStack>(fluidKeys.size());
+
+        fluidKeys.object2LongEntrySet().fastForEach(e -> fluids.put(e.getKey().toStack(1), e.getLongValue()));
+
         return new BufferData(items, fluids);
     }
 
-    public class InternalSlot implements ITagSerializable<CompoundTag>, IContentChangeAware {
+    public class InternalSlot implements INBTSerializable<CompoundTag>, IContentChangeAware {
 
         @Getter
         @Setter
         private Runnable onContentsChanged = () -> {};
 
-        private final Object2LongOpenCustomHashMap<ItemStack> itemInventory = new Object2LongOpenCustomHashMap<>(
-                ItemStackHashStrategy.comparingAllButCount());
-        private final Object2LongOpenHashMap<FluidStack> fluidInventory = new Object2LongOpenHashMap<>();
+        private final Object2LongOpenHashMap<AEItemKey> itemInventory = new Object2LongOpenHashMap<>();
+        private final Object2LongOpenHashMap<AEFluidKey> fluidInventory = new Object2LongOpenHashMap<>();
         private List<ItemStack> itemStacks = null;
         private List<FluidStack> fluidStacks = null;
 
@@ -467,6 +503,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         }
 
         public void onContentsChanged() {
+            // Cached stack lists get rebuilt on the next read
             itemStacks = null;
             fluidStacks = null;
             onContentsChanged.run();
@@ -475,11 +512,9 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         private void add(AEKey what, long amount) {
             if (amount <= 0L) return;
             if (what instanceof AEItemKey itemKey) {
-                var stack = itemKey.toStack();
-                itemInventory.addTo(stack, amount);
+                itemInventory.addTo(itemKey, amount);
             } else if (what instanceof AEFluidKey fluidKey) {
-                var stack = fluidKey.toStack(1);
-                fluidInventory.addTo(stack, amount);
+                fluidInventory.addTo(fluidKey, amount);
             }
         }
 
@@ -487,7 +522,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             if (itemStacks == null) {
                 itemStacks = new ArrayList<>();
                 itemInventory.object2LongEntrySet().stream()
-                        .map(e -> GTMath.splitStacks(e.getKey(), e.getLongValue()))
+                        .map(e -> GTMath.splitStacks(e.getKey().getReadOnlyStack(), e.getLongValue()))
                         .forEach(itemStacks::addAll);
             }
             return itemStacks;
@@ -497,7 +532,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             if (fluidStacks == null) {
                 fluidStacks = new ArrayList<>();
                 fluidInventory.object2LongEntrySet().stream()
-                        .map(e -> GTMath.splitFluidStacks(e.getKey(), e.getLongValue()))
+                        .map(e -> GTMath.splitFluidStacks(e.getKey().toStack(1), e.getLongValue()))
                         .forEach(fluidStacks::addAll);
             }
             return fluidStacks;
@@ -511,15 +546,14 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
                 for (var it = itemInventory.object2LongEntrySet().iterator(); it.hasNext();) {
                     var entry = it.next();
-                    var stack = entry.getKey();
+                    var key = entry.getKey();
                     var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
+
+                    if (count == 0) {
                         it.remove();
+
                         continue;
                     }
-
-                    var key = AEItemKey.of(stack);
-                    if (key == null) continue;
 
                     long inserted = StorageHelper.poweredInsert(energy, networkInv, key, count, actionSource);
                     if (inserted > 0) {
@@ -531,15 +565,14 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
                 for (var it = fluidInventory.object2LongEntrySet().iterator(); it.hasNext();) {
                     var entry = it.next();
-                    var stack = entry.getKey();
+                    var key = entry.getKey();
                     var amount = entry.getLongValue();
-                    if (stack.isEmpty() || amount == 0) {
+
+                    if (amount == 0) {
                         it.remove();
+
                         continue;
                     }
-
-                    var key = AEFluidKey.of(stack);
-                    if (key == null) continue;
 
                     long inserted = StorageHelper.poweredInsert(energy, networkInv, key, amount, actionSource);
                     if (inserted > 0) {
@@ -557,6 +590,23 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             onContentsChanged();
         }
 
+        // Read-only match, used to skip slots before the recipe is simulated
+        public boolean hasItemMatching(Ingredient ingredient) {
+            for (var key : this.itemInventory.keySet()) {
+                if (key.matches(ingredient)) return true;
+            }
+
+            return false;
+        }
+
+        public boolean hasFluidMatching(FluidIngredient ingredient) {
+            for (var key : this.fluidInventory.keySet()) {
+                if (ingredient.test(key.toStack(1))) return true;
+            }
+
+            return false;
+        }
+
         public @Nullable List<Ingredient> handleItemInternal(List<Ingredient> left, boolean simulate) {
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
@@ -566,28 +616,60 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                     continue;
                 }
 
-                var items = ingredient.getItems();
-                if (items.length == 0 || items[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
+                ItemStack[] items = null;
 
-                int amount = items[0].getCount();
-                for (var it2 = itemInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
-                    var entry = it2.next();
-                    var stack = entry.getKey();
-                    var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
-                        it2.remove();
+                int amount;
+
+                // Fast path: reads the amount from the ingredient without building a stack array
+                if (ingredient instanceof SizedIngredient si && !(si.getInner() instanceof IntProviderIngredient)) {
+                    var innerItems = si.getInner().getItems();
+
+                    amount = si.getAmount();
+
+                    if (amount <= 0 || innerItems.length == 0 || innerItems[0].isEmpty()) {
+                        it.remove();
+
                         continue;
                     }
-                    if (!ingredient.test(stack)) continue;
+                } else {
+                    items = ingredient.getItems();
+
+                    if (items.length == 0 || items[0].isEmpty()) {
+                        it.remove();
+
+                        continue;
+                    }
+
+                    amount = items[0].getCount();
+                }
+
+                for (var it2 = itemInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
+                    var entry = it2.next();
+                    var key = entry.getKey();
+                    var count = entry.getLongValue();
+
+                    if (count == 0) {
+                        it2.remove();
+
+                        continue;
+                    }
+
+                    if (!key.matches(ingredient)) continue;
+
                     int extracted = Math.min(GTMath.saturatedCast(count), amount);
+
                     if (!simulate && extracted > 0) {
                         changed = true;
                         count -= extracted;
                         if (count == 0) it2.remove();
                         else entry.setValue(count);
+                        // Give the items back if the recipe fails after this point
+                        if (RecipeTransaction.isActive()) {
+                            RecipeTransaction.record(() -> {
+                                itemInventory.addTo(key, extracted);
+                                onContentsChanged();
+                            });
+                        }
                     }
                     amount -= extracted;
 
@@ -627,19 +709,29 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 int amount = fluids[0].getAmount();
                 for (var it2 = fluidInventory.object2LongEntrySet().iterator(); it2.hasNext();) {
                     var entry = it2.next();
-                    var stack = entry.getKey();
+                    var key = entry.getKey();
                     var count = entry.getLongValue();
-                    if (stack.isEmpty() || count == 0) {
+
+                    if (count == 0) {
                         it2.remove();
+
                         continue;
                     }
-                    if (!ingredient.test(stack)) continue;
+
+                    if (!ingredient.test(key.toStack(1))) continue;
                     int extracted = Math.min(GTMath.saturatedCast(count), amount);
                     if (!simulate && extracted > 0) {
                         changed = true;
                         count -= extracted;
                         if (count == 0) it2.remove();
                         else entry.setValue(count);
+                        // Give the fluids back if the recipe fails after this point
+                        if (RecipeTransaction.isActive()) {
+                            RecipeTransaction.record(() -> {
+                                fluidInventory.addTo(key, extracted);
+                                onContentsChanged();
+                            });
+                        }
                     }
                     amount -= extracted;
 
@@ -664,7 +756,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
             ListTag itemsTag = new ListTag();
             for (var entry : itemInventory.object2LongEntrySet()) {
-                var ct = entry.getKey().serializeNBT();
+                var ct = entry.getKey().getReadOnlyStack().serializeNBT();
+
                 ct.putLong("real", entry.getLongValue());
                 itemsTag.add(ct);
             }
@@ -672,7 +765,8 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
             ListTag fluidsTag = new ListTag();
             for (var entry : fluidInventory.object2LongEntrySet()) {
-                var ct = entry.getKey().writeToNBT(new CompoundTag());
+                var ct = entry.getKey().toStack(1).writeToNBT(new CompoundTag());
+
                 ct.putLong("real", entry.getLongValue());
                 fluidsTag.add(ct);
             }
@@ -688,8 +782,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 if (!(t instanceof CompoundTag ct)) continue;
                 var stack = ItemStack.of(ct);
                 var count = ct.getLong("real");
-                if (!stack.isEmpty() && count > 0) {
-                    itemInventory.put(stack, count);
+                var key = AEItemKey.of(stack);
+
+                if (key != null && count > 0) {
+                    itemInventory.put(key, count);
                 }
             }
 
@@ -698,8 +794,10 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 if (!(t instanceof CompoundTag ct)) continue;
                 var stack = FluidStack.loadFluidStackFromNBT(ct);
                 var amount = ct.getLong("real");
-                if (!stack.isEmpty() && amount > 0) {
-                    fluidInventory.put(stack, amount);
+                var key = AEFluidKey.of(stack);
+
+                if (key != null && amount > 0) {
+                    fluidInventory.put(key, amount);
                 }
             }
         }

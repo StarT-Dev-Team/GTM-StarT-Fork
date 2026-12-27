@@ -260,6 +260,48 @@ public class ConfigHolder {
             @Configurable.Comment({ "The energy consumption of ME Hatch/Bus.", "Default: 4.0AE/t" })
             @Configurable.DecimalRange(min = 0.0, max = Integer.MAX_VALUE)
             public double meHatchEnergyUsage = 4.0;
+
+            @Configurable
+            @Configurable.Comment({
+                    "If circuit pasting from pattern providers is enabled for pasting directly on the singleblock machines",
+                    "Default: true" })
+            public boolean pastingOnSingleblock = true;
+
+            @Configurable
+            @Configurable.Comment({
+                    "If circuit pasting from pattern providers is enabled for pasting via a subnet on the singleblock machines",
+                    "Default: true" })
+            public boolean subnetPastingOnSingleblock = true;
+
+            @Configurable
+            @Configurable.Comment({
+                    "If circuit pasting from pattern providers is enabled for pasting directly on the multiblock hatches",
+                    "Default: true" })
+            public boolean pastingOnHatch = true;
+
+            @Configurable
+            @Configurable.Comment({
+                    "If circuit pasting from pattern providers is enabled for pasting via a subnet on the multiblock hatches",
+                    "Default: true" })
+            public boolean subnetPastingOnHatch = true;
+
+            @Configurable
+            @Configurable.Comment({
+                    "If circuit pasting from pattern providers is enabled for pasting via the controller on the multiblock hatches",
+                    "Default: false" })
+            public boolean pastingOnController = false;
+
+            @Configurable
+            @Configurable.Comment({
+                    "The maximum depth of subnets that can be pasted, 0 means no recursive pasting and -1 means unlimited recursion depth.",
+                    "Default: 3" })
+            @Configurable.Range(min = -1, max = Integer.MAX_VALUE)
+            public int recursiveSubnetDepthPastingAllowed = 3;
+
+            public boolean isCircuitPastingEnabled() {
+                return this.pastingOnSingleblock || this.subnetPastingOnSingleblock || this.pastingOnHatch ||
+                        this.subnetPastingOnHatch || this.pastingOnController;
+            }
         }
 
         public static class MinimapCompatConfig {
@@ -846,6 +888,14 @@ public class ConfigHolder {
         @Configurable
         @Configurable.Comment({ "Whether or not sounds should be played when crafting with tools.", "Default: true" })
         public boolean toolCraftingSounds = true;
+        @Configurable
+        @Configurable.Comment({
+                "Show durations as hours, minutes and seconds, like \"1m 30s\", and large energy numbers with k, M, G, like \"1.5M\".",
+                "If off, durations show as seconds only, like \"90s\", and numbers only get thousands separators.",
+                "Used for machine progress, Large Boiler heat-up time, Power Substation fill/drain time, the energy bar and chargers.",
+                "Some of these texts are built on the server, so set this there too.",
+                "Default: true" })
+        public boolean compactFormatting = true;
         @Configurable
         @Configurable.Comment({ "The default color to overlay onto machines.",
                 "#FFFFFF is no coloring (default).",

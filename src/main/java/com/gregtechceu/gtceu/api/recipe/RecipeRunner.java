@@ -1,9 +1,13 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeCapabilityHolder;
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.machine.feature.IVoidable;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerGroup;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerGroupColor;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerList;
@@ -16,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.VisibleForTesting;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -69,6 +74,8 @@ public class RecipeRunner {
         ChanceBoostFunction function = recipe.getType().getChanceFunction();
         int recipeTier = RecipeHelper.getPreOCRecipeEuTier(recipe);
         int chanceTier = RecipeHelper.getChanceTier(recipe, recipeTier);
+        int tierDiff = function.getTierDiff(recipeTier, chanceTier);
+
         for (var entry : entries.entrySet()) {
             RecipeCapability<?> cap = entry.getKey();
             if (!cap.doMatchInRecipe()) continue;
@@ -89,7 +96,7 @@ public class RecipeRunner {
                 if (simulated) continue;
 
                 if (cont.chance >= cont.maxChance) {
-                    contentList.add(cont.content);
+                    contentList.add(cap.copyContentWithTierDiff(cont.content, tierDiff));
                 } else if (cont.chance > 0 || cont.tierChanceBoost > 0) {
                     chancedContents.add(cont);
                 }
@@ -103,7 +110,7 @@ public class RecipeRunner {
                         recipe.parallels);
 
                 for (Content cont : chancedContents) {
-                    contentList.add(cont.content);
+                    contentList.add(cap.copyContentWithTierDiff(cont.content, tierDiff));
                 }
             }
 
@@ -153,9 +160,28 @@ public class RecipeRunner {
             }
         }
         if (!matched) {
+            var itemIngredients = searchRecipeContents.get(ItemRecipeCapability.CAP);
+            var fluidIngredients = searchRecipeContents.get(FluidRecipeCapability.CAP);
+
+            // Skip distinct handlers (pattern buffer slots) that can't supply the recipe.
+            // Needs every non-distinct handler to be empty.
+            boolean pruneItems = io == IO.IN && itemIngredients != null &&
+                    !mayContribute(undyedHandlerList, ItemRecipeCapability.CAP) &&
+                    !mayContribute(bypassHandlerList, ItemRecipeCapability.CAP);
+            boolean pruneFluids = io == IO.IN && fluidIngredients != null &&
+                    !mayContribute(undyedHandlerList, FluidRecipeCapability.CAP) &&
+                    !mayContribute(bypassHandlerList, FluidRecipeCapability.CAP);
+
+            // One memo for all handlers, so a shared ingredient is checked once
+            Map<Object, Object> pruneMemo = new HashMap<>();
+
             for (var distinctHandler : handlerGroups.getOrDefault(BUS_DISTINCT, Collections.emptyList())) {
+                if (pruneItems && distinctHandler.cannotSupplyItems(itemIngredients, pruneMemo)) continue;
+                if (pruneFluids && distinctHandler.cannotSupplyFluids(fluidIngredients, pruneMemo)) continue;
+
                 matched = handleRecipeHandlerList(Stream.of(distinctHandler), undyedHandlerList.stream(),
                         bypassHandlerList.stream());
+
                 if (matched) break;
             }
         }
@@ -191,6 +217,30 @@ public class RecipeRunner {
         return ActionResult.FAIL_NO_REASON;
     }
 
+    // Plain item and fluid storages count by content, any other handler type may contribute
+    @VisibleForTesting
+    public static boolean mayContribute(List<RecipeHandlerList> handlerLists, RecipeCapability<?> capability) {
+        for (var handlerList : handlerLists) {
+            for (var handler : handlerList.getCapability(capability)) {
+                if (handler.getClass() == NotifiableItemStackHandler.class) {
+                    var storage = ((NotifiableItemStackHandler) handler).storage;
+
+                    for (int i = 0; i < storage.getSlots(); i++) {
+                        if (!storage.getStackInSlot(i).isEmpty()) return true;
+                    }
+                } else if (handler.getClass() == NotifiableFluidTank.class) {
+                    for (var tank : ((NotifiableFluidTank) handler).getStorages()) {
+                        if (!tank.getFluid().isEmpty()) return true;
+                    }
+                } else {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     @SafeVarargs
     private boolean handleRecipeHandlerList(Stream<RecipeHandlerList>... streams) {
         if (streams.length == 0) {
@@ -213,12 +263,18 @@ public class RecipeRunner {
         }
 
         if (!simulated) {
-            // Start actually removing items
-            for (var handler : handlerList) {
-                recipeContents = handler.handleRecipe(io, recipe, recipeContents, false);
-                if (recipeContents.isEmpty()) {
-                    break;
+            try (var transaction = RecipeTransaction.begin()) {
+                var remaining = recipeContents;
+                for (var handler : handlerList) {
+                    remaining = handler.handleRecipe(io, recipe, remaining, false);
+                    if (remaining.isEmpty()) break;
                 }
+
+                var failed = io == IO.OUT ? hasAnyNonVoidingContents(remaining) : !remaining.isEmpty();
+                if (failed) return false;
+
+                transaction.commit();
+                recipeContents = remaining;
             }
         }
 

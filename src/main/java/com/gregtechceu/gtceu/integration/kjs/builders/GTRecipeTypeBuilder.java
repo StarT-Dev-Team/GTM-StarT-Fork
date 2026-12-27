@@ -4,14 +4,16 @@ import com.gregtechceu.gtceu.api.capability.recipe.*;
 import com.gregtechceu.gtceu.api.gui.SteamTexture;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
+import com.gregtechceu.gtceu.api.recipe.ui.GTRecipeTypeUI;
 import com.gregtechceu.gtceu.api.registry.registrate.BuilderBase;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
+import com.gregtechceu.gtceu.integration.xei.XeiIngredientCollector;
 
-import com.lowdragmc.lowdraglib.gui.texture.IGuiTexture;
-import com.lowdragmc.lowdraglib.gui.texture.ProgressTexture;
-import com.lowdragmc.lowdraglib.gui.texture.ResourceTexture;
-import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
+import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture;
+import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -31,19 +33,23 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
     public transient String name, category;
     public transient final Object2IntMap<RecipeCapability<?>> maxInputs;
     public transient final Object2IntMap<RecipeCapability<?>> maxOutputs;
-    private ProgressTexture progressBarTexture;
+    private SpriteTexture progressBarTexture;
+    private FillDirection progressBarDirection;
     private SteamTexture steamProgressBarTexture;
-    private ProgressTexture.FillDirection steamMoveType;
+    private FillDirection steamMoveType;
     private transient final Byte2ObjectMap<IGuiTexture> slotOverlays;
     @Nullable
     protected SoundEntry sound;
     protected boolean hasResearchSlot;
     protected int maxTooltips;
+    protected int minWidth;
 
     private GTRecipeType smallRecipeMap;
     private Supplier<ItemStack> iconSupplier;
     @Nullable
-    protected BiConsumer<GTRecipe, WidgetGroup> uiBuilder;
+    protected BiConsumer<GTRecipe, UIElement> uiBuilder;
+    @Nullable
+    protected BiConsumer<GTRecipe, XeiIngredientCollector> xeiIngredients;
     private boolean layered;
 
     public GTRecipeTypeBuilder(ResourceLocation i) {
@@ -51,13 +57,15 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         name = i.getPath();
         maxInputs = new Object2IntOpenHashMap<>();
         maxOutputs = new Object2IntOpenHashMap<>();
-        progressBarTexture = new ProgressTexture();
+        progressBarTexture = null;
+        progressBarDirection = FillDirection.LEFT_TO_RIGHT;
         steamProgressBarTexture = null;
-        steamMoveType = ProgressTexture.FillDirection.LEFT_TO_RIGHT;
+        steamMoveType = FillDirection.LEFT_TO_RIGHT;
         slotOverlays = new Byte2ObjectArrayMap<>();
         this.sound = null;
         this.hasResearchSlot = false;
         this.maxTooltips = 4;
+        this.minWidth = GTRecipeTypeUI.DEFAULT_MIN_WIDTH;
         this.smallRecipeMap = null;
         this.iconSupplier = null;
         this.uiBuilder = null;
@@ -106,13 +114,13 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         return this;
     }
 
-    public GTRecipeTypeBuilder setProgressBar(ResourceTexture progressBar, ProgressTexture.FillDirection moveType) {
-        this.progressBarTexture = new ProgressTexture(progressBar.getSubTexture(0, 0, 1, 0.5),
-                progressBar.getSubTexture(0, 0.5, 1, 0.5)).setFillDirection(moveType);
+    public GTRecipeTypeBuilder setProgressBar(SpriteTexture progressBar, FillDirection moveType) {
+        this.progressBarTexture = progressBar;
+        this.progressBarDirection = moveType;
         return this;
     }
 
-    public GTRecipeTypeBuilder setSteamProgressBar(SteamTexture progressBar, ProgressTexture.FillDirection moveType) {
+    public GTRecipeTypeBuilder setSteamProgressBar(SteamTexture progressBar, FillDirection moveType) {
         this.steamProgressBarTexture = progressBar;
         this.steamMoveType = moveType;
         return this;
@@ -133,6 +141,12 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         return this;
     }
 
+    public GTRecipeTypeBuilder setMinWidth(int minWidth) {
+        this.minWidth = minWidth;
+
+        return this;
+    }
+
     public GTRecipeTypeBuilder setSmallRecipeMap(GTRecipeType smallRecipeMap) {
         this.smallRecipeMap = smallRecipeMap;
         return this;
@@ -143,8 +157,17 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         return this;
     }
 
-    public GTRecipeTypeBuilder setUiBuilder(BiConsumer<GTRecipe, WidgetGroup> uiBuilder) {
+    public GTRecipeTypeBuilder setUiBuilder(BiConsumer<GTRecipe, UIElement> uiBuilder) {
         this.uiBuilder = uiBuilder;
+        return this;
+    }
+
+    /**
+     * Set the ingredients the recipes can be looked up by, in addition to their contents and conditions.
+     * Needed for slots added by {@link #setUiBuilder}.
+     */
+    public GTRecipeTypeBuilder setXeiIngredients(BiConsumer<GTRecipe, XeiIngredientCollector> xeiIngredients) {
+        this.xeiIngredients = xeiIngredients;
         return this;
     }
 
@@ -160,15 +183,17 @@ public class GTRecipeTypeBuilder extends BuilderBase<GTRecipeType> {
         type.maxInputs.putAll(maxInputs);
         type.maxOutputs.putAll(maxOutputs);
         type.getRecipeUI().getSlotOverlays().putAll(slotOverlays);
-        type.getRecipeUI().setProgressBarTexture(progressBarTexture);
+        if (progressBarTexture != null) type.getRecipeUI().setProgressBar(progressBarTexture, progressBarDirection);
         type.getRecipeUI().setSteamProgressBarTexture(steamProgressBarTexture);
         type.getRecipeUI().setSteamMoveType(steamMoveType);
         type.setSound(sound);
         type.setHasResearchSlot(hasResearchSlot);
         type.setMaxTooltips(maxTooltips);
+        type.setMinWidth(minWidth);
         type.setSmallRecipeMap(smallRecipeMap);
         type.setIconSupplier(iconSupplier);
         if (uiBuilder != null) type.setUiBuilder(uiBuilder);
+        if (xeiIngredients != null) type.setXeiIngredients(xeiIngredients);
         return value = type;
     }
 }

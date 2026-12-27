@@ -31,17 +31,6 @@ public class LangHandler {
         RecipeLogicLang.init(provider);
         ModifierLang.init(provider);
 
-        provider.add("gtceu.gui.editor.tips.citation", "Number of citations");
-        provider.add("gtceu.gui.editor.group.recipe_type", "cap");
-        provider.add("ldlib.gui.editor.register.editor.gtceu.rtui", "RecipeType UI Project");
-        provider.add("ldlib.gui.editor.register.editor.gtceu.mui", "Machine UI Project");
-        provider.add("ldlib.gui.editor.register.editor.gtceu.template_tab", "templates");
-        provider.add("ldlib.gui.editor.group.widget.gtm_container", "GTM Container Widgets");
-        provider.add("ldlib.gui.editor.register.widget.container.gtm_item_slot", "GTM Item Slot");
-        provider.add("ldlib.gui.editor.register.widget.container.gtm_fluid_slot", "GTM Fluid Slot");
-        provider.add("ldlib.gui.editor.register.widget.container.gtm_phantom_item_slot", "GTM Phantom Item Slot");
-        provider.add("ldlib.gui.editor.register.widget.container.gtm_phantom_fluid_slot", "GTM Phantom Fluid Slot");
-
         provider.add("curios.identifier.gtceu_magnet", "GTCEu Magnet");
         // capabilities
         provider.add("recipe.capability.eu.name", "GTCEu Energy");
@@ -49,7 +38,7 @@ public class LangHandler {
         provider.add("recipe.capability.item.name", "Item");
         multiLang(provider, "gtceu.oc.tooltip", "Min: %s", "Left click to increase the OC",
                 "Right click to decrease the OC", "Middle click to reset the OC",
-                "Hold Shift to change by Perfect OC");
+                "Hold Shift to change by Perfect OC", "Hold Alt to use Perfect OC at the current tier");
 
         provider.add("recipe.condition.thunder.tooltip", "Thunder Level: %d");
         provider.add("recipe.condition.rain.tooltip", "Rain Level: %d");
@@ -87,7 +76,7 @@ public class LangHandler {
         provider.add("gtceu.tooltip.tool_fluid_hold_shift",
                 "§7Hold SHIFT to show Fluid Containment and Tool Info");
         provider.add("metaitem.generic.fluid_container.tooltip", "%d/%dL %s");
-        provider.add("metaitem.generic.electric_item.tooltip", "%d/%d EU - Tier %s");
+        provider.add("metaitem.generic.electric_item.tooltip", "%s/%s - Tier %s");
         provider.add("metaitem.generic.electric_item.stored", "%d/%d EU (%s)");
         provider.add("metaitem.electric.discharge_mode.enabled", "§eDischarge Mode Enabled");
         provider.add("metaitem.electric.discharge_mode.disabled", "§eDischarge Mode Disabled");
@@ -127,9 +116,9 @@ public class LangHandler {
 
         provider.add("command.gtceu.medical_condition.get", "Player %s has these medical conditions:");
         provider.add("command.gtceu.medical_condition.get.empty", "Player %s has no medical conditions.");
-        provider.add("command.gtceu.medical_condition.get.element", "Condition %s§r: %s minutes %s seconds");
+        provider.add("command.gtceu.medical_condition.get.element", "Condition %s§r: %s");
         provider.add("command.gtceu.medical_condition.get.element.permanent",
-                "Condition %s§r: %s minutes %s seconds (permanent)");
+                "Condition %s§r: %s (permanent)");
         provider.add("command.gtceu.dump_data.success", "Dumped %s resources from registry %s to %s");
         provider.add("command.gtceu.place_vein.failure", "Failed to place vein %s at position %s");
         provider.add("command.gtceu.place_vein.success", "Placed vein %s at position %s");
@@ -336,6 +325,8 @@ public class LangHandler {
         provider.add("metaarmor.message.nightvision.enabled", "§bNightVision: §aOn");
         provider.add("metaarmor.message.nightvision.disabled", "§bNightVision: §cOff");
         provider.add("metaarmor.message.nightvision.error", "§cNot enough power!");
+        provider.add("metaarmor.message.step_assist.enabled", "§bStep Assist: §aOn");
+        provider.add("metaarmor.message.step_assist.disabled", "§bStep Assist: §cOff");
         provider.add("metaarmor.tooltip.stepassist", "Provides Step-Assist");
         provider.add("metaarmor.tooltip.speed", "Increases Running Speed");
         provider.add("metaarmor.tooltip.jump", "Increases Jump Height and Distance");
@@ -859,6 +850,48 @@ public class LangHandler {
         provider.add("metaitem.terminal.tooltip", "Sharp tools make good work");
         provider.add("metaitem.terminal.tooltip.creative", "§bCreative Mode");
         provider.add("metaitem.terminal.tooltip.hardware", "§aHardware: %d");
+        provider.add("metaitem.terminal.tooltip.flipped", "§aMirrored:§r %s");
+        provider.add("metaitem.terminal.tooltip.no_hatches", "§aSkip Hatches:§r %s");
+        provider.add("metaitem.terminal.tooltip.layers", "§aLayers:§r %s");
+        provider.add("metaitem.terminal.layers.min", "Minimum");
+        provider.add("metaitem.terminal.layers.label", "Layers:");
+        provider.add("metaitem.terminal.variant.label", "Variant:");
+        provider.add("metaitem.terminal.tooltip.variant", "§aVariant:§r %s");
+        provider.add("metaitem.terminal.help.variant",
+                " §7(which version of the structure is previewed, like a different coil)");
+        provider.add("metaitem.terminal.ui.variant", "Variant (0 = first)");
+        provider.add("metaitem.terminal.ui.flipped.info", "Previews and builds the structure mirrored");
+        provider.add("metaitem.terminal.ui.no_hatches.info",
+                "Leaves out all hatches, so you can place them yourself");
+        provider.add("metaitem.terminal.ui.layers.info",
+                "How often repeatable sections are built. Limited to what the multiblock allows");
+        provider.add("metaitem.terminal.ui.variant.info",
+                "Which version of the structure is previewed, like a different coil");
+        provider.add("metaitem.terminal.help.preview", "§7R-Click a controller to preview its structure.");
+        provider.add("metaitem.terminal.help.build",
+                "%s + R-Click a controller to build it from your inventory.");
+        provider.add("metaitem.terminal.help.settings", "%s + R-Click in the air to open the settings.");
+        provider.add("metaitem.terminal.tooltip.hold_shift", "§7Hold §d[SHIFT]§7 to show Terminal Info");
+        provider.add("metaitem.terminal.help.flipped", " §7(previews and builds the structure mirrored)");
+        provider.add("metaitem.terminal.help.no_hatches",
+                " §7(leaves out all hatches, so you can place them yourself)");
+        provider.add("metaitem.terminal.help.layers",
+                " §7(how often repeatable sections are built. Limited to what the multiblock allows)");
+        provider.add("metaitem.terminal.ui.title", "Terminal Settings");
+        provider.add("metaitem.terminal.ui.flipped", "Mirrored");
+        provider.add("metaitem.terminal.ui.flipped.tooltip", "Preview and build the mirrored layout");
+        provider.add("metaitem.terminal.ui.no_hatches", "Skip Hatches");
+        provider.add("metaitem.terminal.ui.no_hatches.tooltip", "Leave out all hatches when building");
+        provider.add("metaitem.terminal.ui.layers", "Layers (0 = minimum)");
+        provider.add("metaitem.terminal.build.success", "Built %s blocks.");
+        provider.add("metaitem.terminal.build.success.no_hatches",
+                "Built %s blocks. Add hatches to form the structure.");
+        provider.add("metaitem.terminal.build.nothing", "Nothing to build.");
+        provider.add("metaitem.terminal.build.no_blocks", "No matching blocks in your inventory:");
+        provider.add("metaitem.terminal.build.partial", "Built %s blocks, but some are missing:");
+        provider.add("metaitem.terminal.build.missing_entry", "- %sx %s");
+        provider.add("metaitem.terminal.build.missing_more", "And %s more");
+        provider.add("metaitem.terminal.build.obstructed", "%s blocks could not be placed, something is in the way.");
         provider.add("metaitem.plugin.tooltips.1",
                 "Plugins can be added to the screen for more functionality.");
         provider.add("metaitem.plugin.proxy.tooltips.1", "(Please adjust to proxy mode in the screen)");
@@ -913,11 +946,11 @@ public class LangHandler {
         provider.add("gtceu.universal.spaced_parentheses", "( %s )");
         provider.add("gtceu.universal.padded_parentheses", " (%s) ");
         provider.add("gtceu.universal.padded_spaced_parentheses", " ( %s ) ");
-        provider.add("gtceu.universal.tooltip.voltage_in", "§aVoltage IN: §f%d EU/t (%s§f)");
+        provider.add("gtceu.universal.tooltip.voltage_in", "§aVoltage IN: §f%s (%s§f)");
         provider.add("gtceu.universal.tooltip.max_voltage_in", "§aMax Voltage IN: §f%d (%s§f)");
-        provider.add("gtceu.universal.tooltip.voltage_out", "§aVoltage OUT: §f%d EU/t (%s§f)");
+        provider.add("gtceu.universal.tooltip.voltage_out", "§aVoltage OUT: §f%s (%s§f)");
         provider.add("gtceu.universal.tooltip.max_voltage_out", "§aMax Voltage OUT: §f%d (%s§f)");
-        provider.add("gtceu.universal.tooltip.voltage_in_out", "§aVoltage IN/OUT: §f%d EU/t (%s§f)");
+        provider.add("gtceu.universal.tooltip.voltage_in_out", "§aVoltage IN/OUT: §f%s (%s§f)");
         provider.add("gtceu.universal.tooltip.max_voltage_in_out", "§aMax Voltage IN/OUT: §f%d EU/t (%s§f)");
         provider.add("gtceu.universal.tooltip.amperage_in", "§eAmperage IN: §f%dA");
         provider.add("gtceu.universal.tooltip.amperage_in_till", "§eAmperage IN up to: §f%dA");
@@ -925,7 +958,7 @@ public class LangHandler {
         provider.add("gtceu.universal.tooltip.amperage_out_till", "§eAmperage OUT up to: §f%dA");
         provider.add("gtceu.universal.tooltip.amperage_in_out", "§eAmperage IN/OUT: §f%dA");
         provider.add("gtceu.universal.tooltip.amperage_in_out_till", "§eAmperage IN/OUT up to: §f%dA");
-        provider.add("gtceu.universal.tooltip.energy_storage_capacity", "§cEnergy Capacity: §r%d EU");
+        provider.add("gtceu.universal.tooltip.energy_storage_capacity", "§cEnergy Capacity: §r%s");
         provider.add("gtceu.universal.tooltip.energy_tier_range", "§aAllowed Voltage Tiers: §f%s §f- %s");
         provider.add("gtceu.universal.tooltip.item_storage_capacity", "§6Item Slots: §f%d");
         provider.add("gtceu.universal.tooltip.item_storage_total", "§6Item Capacity: §f%d items");
@@ -944,13 +977,13 @@ public class LangHandler {
         provider.add("gtceu.universal.tooltip.working_area_chunks", "§bWorking Area: §f%dx%d Chunks");
         provider.add("gtceu.universal.tooltip.working_area_max", "§bMax Working Area: §f%dx%d");
         provider.add("gtceu.universal.tooltip.working_area_chunks_max", "§bMax Working Area: §f%dx%d Chunks");
-        provider.add("gtceu.universal.tooltip.uses_per_tick", "Uses §f%d EU/t §7while working");
+        provider.add("gtceu.universal.tooltip.uses_per_tick", "Uses §f%s §7while working");
         provider.add("gtceu.universal.tooltip.uses_per_tick_steam", "Uses §f%d mB/t §7of §fSteam §7while working");
         provider.add("gtceu.universal.tooltip.uses_per_hour_lubricant",
                 "Uses §f%d mB/hr §7of §6Lubricant §7while working");
         provider.add("gtceu.universal.tooltip.uses_per_second", "Uses §f%d EU/s §7while working");
         provider.add("gtceu.universal.tooltip.uses_per_op", "Uses §f%d EU/operation");
-        provider.add("gtceu.universal.tooltip.base_production_eut", "§eBase Production: §f%d EU/t");
+        provider.add("gtceu.universal.tooltip.base_production_eut", "§eBase Production: §f%s");
         provider.add("gtceu.universal.tooltip.base_production_fluid", "§eBase Production: §f%d mB/t");
         provider.add("gtceu.universal.tooltip.produces_fluid", "§eProduces: §f%d mB/t");
         provider.add("gtceu.universal.tooltip.terrain_resist",
@@ -966,20 +999,26 @@ public class LangHandler {
         provider.add("gtceu.recipe.eu.total", "%s EU/t");
         provider.add("gtceu.recipe.eu.pure", "%s EU");
         provider.add("gtceu.recipe.eu.amp_notation", "%s A @ %s");
-        provider.add("gtceu.recipe.duration", "Duration: %ss");
-        provider.add("gtceu.recipe.duration.hour", "%s Hour");
-        provider.add("gtceu.recipe.duration.hours", "%s Hours");
-        provider.add("gtceu.recipe.duration.minute", "%s Minute");
-        provider.add("gtceu.recipe.duration.minutes", "%s Minutes");
-        provider.add("gtceu.recipe.duration.second", "%s Second");
-        provider.add("gtceu.recipe.duration.seconds", "%s Seconds");
-        provider.add("gtceu.recipe.total_duration", "Total Duration: %ss");
+        provider.add("gtceu.recipe.duration", "Duration: %s");
+        provider.add("gtceu.recipe.total_duration", "Total Duration: %s");
         provider.add("gtceu.recipe.voltage", "Voltage: %s V @ %s A");
         provider.add("gtceu.recipe.total_eu", "Total Usage: %s EU/t");
         provider.add("gtceu.recipe.not_consumed", "Does not get consumed in the process");
         provider.add("gtceu.recipe.chance", "Chance: %s +%s/tier");
         provider.add("gtceu.recipe.temperature", "Temp: %sK");
+        provider.add("gtceu.recipe.temperature.value", "Temp: %s");
         provider.add("gtceu.recipe.coil.tier", "Coil: %s");
+        multiLang(provider, "gtceu.recipe.coil.tooltip", "Left click to select the next coil",
+                "Right click to select the previous coil", "Middle click to reset the coil");
+        multiLang(provider, "gtceu.recipe.blast.tooltip", "Min: %1$s", "Coil Temp: %2$sK");
+        provider.add("gtceu.recipe.oc.duration.base", "Base Duration: %s");
+        provider.add("gtceu.recipe.oc.duration.coil", "Coil Speed: %s");
+        provider.add("gtceu.recipe.oc.duration.normal", "Overclocks: %1$s (time ÷%2$s each)");
+        provider.add("gtceu.recipe.oc.duration.perfect", "Perfect Overclocks: %1$s (time ÷%2$s each)");
+        provider.add("gtceu.recipe.oc.usage.base", "Base Usage: %s EU/t");
+        provider.add("gtceu.recipe.oc.usage.overclocks", "Overclocks: %1$s (x%2$s EU/t each)");
+        provider.add("gtceu.recipe.oc.usage.discount", "Coil Discount: %s");
+        multiLang(provider, "gtceu.recipe.temperature.tooltip", "Coil Temp: %1$sK", "Voltage Bonus (%2$s): %3$s");
         provider.add("gtceu.recipe.explosive", "Explosive: %s");
         provider.add("gtceu.recipe.eu_to_start", "EU To Start: %sEU%s");
         provider.add("gtceu.recipe.dimensions", "Dimensions: %s");
@@ -1059,6 +1098,8 @@ public class LangHandler {
                 "§fConfigurator Slot§r\n§7Place a §6Programmed Circuit§7 in this slot to\n§7change its configured value.\n§7Hold §6Shift§7 when clicking buttons to change by §65.\n§aA Programmed Circuit in this slot is also valid for recipe inputs.§r");
         provider.add("gtceu.gui.fluid_lock.tooltip.enabled", "Fluid Locking Enabled");
         provider.add("gtceu.gui.fluid_lock.tooltip.disabled", "Fluid Locking Disabled");
+        provider.add("gtceu.gui.circuit_pasting.tooltip.enabled", "Programmed Circuit Pasting: Blocked");
+        provider.add("gtceu.gui.circuit_pasting.tooltip.disabled", "Programmed Circuit Pasting: Allowed");
         provider.add("gtceu.gui.fluid_voiding_partial.tooltip.enabled", "Fluid Voiding Enabled");
         provider.add("gtceu.gui.fluid_voiding_partial.tooltip.disabled", "Fluid Voiding Disabled");
         provider.add("gtceu.gui.item_lock.tooltip.enabled", "Item Locking Enabled");
@@ -1145,7 +1186,7 @@ public class LangHandler {
         provider.add("gtceu.machine.batch_enabled", "Batching Enabled");
         provider.add("gtceu.machine.batch_disabled", "Batching Disabled");
         provider.add("gtceu.multiblock.progress_percent", "Progress: %s%%");
-        provider.add("gtceu.multiblock.progress", "Progress: %ss / %ss (%s%%)");
+        provider.add("gtceu.multiblock.progress", "Progress: %s / %s (%s%%)");
         provider.add("gtceu.multiblock.output_line.0", "%s x §e%s§r (%ss/ea)");
         provider.add("gtceu.multiblock.output_line.1", "%s x §e%s§r (%s/s)");
         provider.add("gtceu.multiblock.output_line.2", "%s ≈ §e%s§r (%ss/ea)");
@@ -1160,7 +1201,7 @@ public class LangHandler {
         provider.add("gtceu.multiblock.max_energy_per_tick_hover",
                 "The maximum EU/t available for running recipes or overclocking");
         provider.add("gtceu.multiblock.max_energy_per_tick_amps", "Max EU/t: %s (%sA %s)");
-        provider.add("gtceu.multiblock.energy_consumption", "Energy Usage: %s EU/t (%s)");
+        provider.add("gtceu.multiblock.energy_consumption", "Energy Usage: %s (%s)");
         provider.add("gtceu.multiblock.generation_eu", "Outputting: §a%s EU/t");
         provider.add("gtceu.multiblock.universal.no_problems", "No Maintenance Problems!");
         provider.add("gtceu.multiblock.universal.has_problems", "Has Maintenance Problems!");
@@ -1203,6 +1244,81 @@ public class LangHandler {
         provider.add("gtceu.multiblock.preview.zoom", "Use mousewheel or right-click + drag to zoom");
         provider.add("gtceu.multiblock.preview.rotate", "Click and drag to rotate");
         provider.add("gtceu.multiblock.preview.select", "Right-click to check candidates");
+        provider.add("gtceu.multiblock.preview.page", "Page");
+        provider.add("gtceu.multiblock.preview.page.desc", "Switch between multiblock variants");
+        provider.add("gtceu.multiblock.preview.layer", "Layer");
+        provider.add("gtceu.multiblock.preview.layer.all", "All Layers");
+        provider.add("gtceu.multiblock.preview.layer.desc", "Slice structure to view specific vertical layers");
+        provider.add("gtceu.multiblock.preview.measurement_grid", "Measurement Grid");
+        provider.add("gtceu.multiblock.preview.measurement_grid.desc", "Toggle bounding measurement grid overlay");
+        provider.add("gtceu.multiblock.preview.measurement_grid_graduation", "Grid Graduation");
+        provider.add("gtceu.multiblock.preview.measurement_grid_graduation.blocks", "%s Blocks");
+        provider.add("gtceu.multiblock.preview.measurement_grid_graduation.desc", "Set grid ruler graduation interval");
+        provider.add("gtceu.multiblock.preview.turntable", "Turntable Mode");
+        provider.add("gtceu.multiblock.preview.turntable.desc", "Toggle continuous structure rotation");
+        provider.add("gtceu.multiblock.preview.mode", "Mode");
+        provider.add("gtceu.multiblock.preview.mode.formed", "Formed");
+        provider.add("gtceu.multiblock.preview.mode.unformed", "Unformed");
+        provider.add("gtceu.multiblock.preview.mode.active", "Active (Simulation)");
+        provider.add("gtceu.multiblock.preview.mode.desc", "Cycle between Formed, Unformed, and Active simulation");
+        provider.add("gtceu.multiblock.preview.pitch", "Rotate Structure (Pitch)");
+        provider.add("gtceu.multiblock.preview.pitch.desc", "Rotate structure pitch around facing direction");
+        provider.add("gtceu.multiblock.preview.roll", "Rotate Structure (Roll)");
+        provider.add("gtceu.multiblock.preview.roll.desc", "Rotate structure roll around upward orientation");
+        provider.add("gtceu.multiblock.preview.rotate_switch_roll", "Hold Shift for Roll");
+        provider.add("gtceu.multiblock.preview.rotate_switch_pitch", "Release Shift for Pitch");
+        provider.add("gtceu.multiblock.preview.flip", "Mirror / Flip Structure");
+        provider.add("gtceu.multiblock.preview.flip.mirrored", "Mirrored");
+        provider.add("gtceu.multiblock.preview.flip.normal", "Normal");
+        provider.add("gtceu.multiblock.preview.flip.desc", "Mirror structure horizontally across symmetry axis");
+        provider.add("gtceu.multiblock.preview.reset", "Reset Orientation");
+        provider.add("gtceu.multiblock.preview.reset.desc", "Reset structure rotation and mirror back to default");
+        provider.add("gtceu.multiblock.preview.on", "ON");
+        provider.add("gtceu.multiblock.preview.off", "OFF");
+        provider.add("gtceu.multiblock.preview.variant_selector.hint",
+                "Click to view variants, right-click to cycle");
+        provider.add("gtceu.part_ability.input_energy", "Energy Input Hatch");
+        provider.add("gtceu.part_ability.input_energy_2a", "2A Energy Input Hatch");
+        provider.add("gtceu.part_ability.input_energy_4a", "4A Energy Input Hatch");
+        provider.add("gtceu.part_ability.input_energy_16a", "16A Energy Input Hatch");
+        provider.add("gtceu.part_ability.output_energy", "Energy Output Hatch");
+        provider.add("gtceu.part_ability.output_energy_2a", "2A Energy Output Hatch");
+        provider.add("gtceu.part_ability.output_energy_4a", "4A Energy Output Hatch");
+        provider.add("gtceu.part_ability.output_energy_16a", "16A Energy Output Hatch");
+        provider.add("gtceu.part_ability.substation_input_energy", "Substation Energy Hatch");
+        provider.add("gtceu.part_ability.substation_output_energy", "Substation Dynamo Hatch");
+        provider.add("gtceu.part_ability.input_laser", "Laser Target Hatch");
+        provider.add("gtceu.part_ability.output_laser", "Laser Source Hatch");
+        provider.add("gtceu.part_ability.import_items", "Item Import Bus");
+        provider.add("gtceu.part_ability.export_items", "Item Export Bus");
+        provider.add("gtceu.part_ability.steam_import_items", "Steam Import Bus");
+        provider.add("gtceu.part_ability.steam_export_items", "Steam Export Bus");
+        provider.add("gtceu.part_ability.import_fluids", "Fluid Import Hatch");
+        provider.add("gtceu.part_ability.export_fluids", "Fluid Export Hatch");
+        provider.add("gtceu.part_ability.import_fluids_1x", "1x Fluid Import Hatch");
+        provider.add("gtceu.part_ability.export_fluids_1x", "1x Fluid Export Hatch");
+        provider.add("gtceu.part_ability.import_fluids_4x", "4x Fluid Import Hatch");
+        provider.add("gtceu.part_ability.export_fluids_4x", "4x Fluid Export Hatch");
+        provider.add("gtceu.part_ability.import_fluids_9x", "9x Fluid Import Hatch");
+        provider.add("gtceu.part_ability.export_fluids_9x", "9x Fluid Export Hatch");
+        provider.add("gtceu.part_ability.pump_fluid_hatch", "Pump Hatch");
+        provider.add("gtceu.part_ability.steam", "Steam Hatch");
+        provider.add("gtceu.part_ability.tank_valve", "Tank Valve");
+        provider.add("gtceu.part_ability.passthrough_hatch", "Passthrough Hatch");
+        provider.add("gtceu.part_ability.rotor_holder", "Rotor Holder");
+        provider.add("gtceu.part_ability.maintenance", "Maintenance Hatch");
+        provider.add("gtceu.part_ability.muffler", "Muffler Hatch");
+        provider.add("gtceu.part_ability.parallel_hatch", "Parallel Hatch");
+        provider.add("gtceu.part_ability.heating_coils", "Heating Coils");
+        provider.add("gtceu.part_ability.cleanroom_filters", "Cleanroom Filters");
+        provider.add("gtceu.part_ability.substation_batteries", "Substation Batteries");
+        provider.add("gtceu.part_ability.computation_data_reception", "Computation Data Reception Hatch");
+        provider.add("gtceu.part_ability.computation_data_transmission", "Computation Data Transmission Hatch");
+        provider.add("gtceu.part_ability.optical_data_reception", "Optical Data Reception Hatch");
+        provider.add("gtceu.part_ability.optical_data_transmission", "Optical Data Transmission Hatch");
+        provider.add("gtceu.part_ability.data_access", "Data Access Hatch");
+        provider.add("gtceu.part_ability.hpca_component", "HPCA Component");
+        provider.add("gtceu.part_ability.object_holder", "Object Holder");
         provider.add("gtceu.multiblock.pattern.error", "Expected components (%s) at (%s).");
         provider.add("gtceu.multiblock.pattern.error.limited_title", "Unexpected number of %s:");
         provider.add("gtceu.multiblock.pattern.error.limited_exact", "§cExactly: %d§r");
@@ -1218,9 +1334,9 @@ public class LangHandler {
         provider.add("gtceu.multiblock.pattern.location_end", "§cVery End§r");
         provider.add("gtceu.multiblock.pattern.replaceable_air", "Replaceable by Air");
 
-        provider.add("gtceu.multiblock.layered.progress", "Total Progress: %ss / %ss (%s%%)");
+        provider.add("gtceu.multiblock.layered.progress", "Total Progress: %s / %s (%s%%)");
         provider.add("gtceu.multiblock.layered.step", "Current Step: %s/%s");
-        provider.add("gtceu.multiblock.layered.step_progress", "Step Progress: %ss / %ss (%s%%)");
+        provider.add("gtceu.multiblock.layered.step_progress", "Step Progress: %s / %s (%s%%)");
         provider.add("gtceu.multiblock.layered.recipe_contents_line", "%s x §e%s§r");
         provider.add("gtceu.multiblock.layered.next_step_inputs", "Next Step Inputs:");
         provider.add("gtceu.multiblock.layered.cancel", "Cancel");
@@ -1309,6 +1425,37 @@ public class LangHandler {
         provider.add("config.jade.plugin_gtceu.ldp_endpoint", "[GTCEu] Long Distance Pipeline Endpoint Info");
         provider.add("config.jade.plugin_gtceu.network_switch", "[GTCEu] Network Switch Info");
         provider.add("config.jade.plugin_gtceu.hpca", "[GTCEu] HPCA Info");
+        provider.add("config.jade.plugin_gtceu.lockable_hatch_provider", "[GTCEu] Lockable Hatch");
+
+        provider.add("gtceu.duration.short.tick", "%st");
+        provider.add("gtceu.duration.short.second", "%ss");
+        provider.add("gtceu.duration.short.minute", "%sm");
+        provider.add("gtceu.duration.short.hour", "%sh");
+        provider.add("gtceu.duration.short.day", "%sd");
+        provider.add("gtceu.duration.short.year", "%sy");
+        provider.add("gtceu.duration.long.second", "%s Second");
+        provider.add("gtceu.duration.long.seconds", "%s Seconds");
+        provider.add("gtceu.duration.long.minute", "%s Minute");
+        provider.add("gtceu.duration.long.minutes", "%s Minutes");
+        provider.add("gtceu.duration.long.hour", "%s Hour");
+        provider.add("gtceu.duration.long.hours", "%s Hours");
+        provider.add("gtceu.duration.long.day", "%s Day");
+        provider.add("gtceu.duration.long.days", "%s Days");
+        provider.add("gtceu.duration.long.year", "%s Year");
+        provider.add("gtceu.duration.long.years", "%s Years");
+        provider.add("gtceu.unit.eu", "%s %sEU");
+        provider.add("gtceu.unit.eu_per_tick", "%s %sEU/t");
+        provider.add("gtceu.unit.eu_per_second", "%s %sEU/s");
+        provider.add("gtceu.unit.number", "%s%s");
+        provider.add("gtceu.unit.bucket", "%s%sB");
+        provider.add("gtceu.unit.prefix.milli", "m");
+        provider.add("gtceu.unit.prefix.kilo", "k");
+        provider.add("gtceu.unit.prefix.mega", "M");
+        provider.add("gtceu.unit.prefix.giga", "G");
+        provider.add("gtceu.unit.prefix.tera", "T");
+        provider.add("gtceu.unit.prefix.peta", "P");
+        provider.add("gtceu.unit.prefix.exa", "E");
+        provider.add("gtceu.unit.prefix.zetta", "Z");
 
         // gui
         provider.add("gtceu.button.ore_veins", "Show GT Ore Veins");
@@ -1320,12 +1467,12 @@ public class LangHandler {
         provider.add("gtceu.gui.cover_setting.title", "Cover Settings");
         provider.add("gtceu.gui.output_setting.title", "Output Settings");
         provider.add("gtceu.gui.circuit.title", "Circuit Settings");
-        multiLang(provider, "gtceu.gui.output_setting.tooltips", "left-click to tune the item auto output",
-                "right-click to tune the fluid auto output.");
+        multiLang(provider, "gtceu.gui.output_setting.tooltips", "Left-click to tune the item auto output",
+                "Right-click to tune the fluid auto output.");
         provider.add("gtceu.gui.item_auto_output.allow_input.enabled",
-                "allow items input from the output side");
+                "Allow items input from the output side");
         provider.add("gtceu.gui.item_auto_output.allow_input.disabled",
-                "disable items input from the output side");
+                "Disable items input from the output side");
         provider.add("gtceu.gui.item_auto_output.enabled", "Item Auto Output: §aEnabled");
         provider.add("gtceu.gui.item_auto_output.disabled", "Item Auto Output: §cDisabled");
         multilineLang(provider, "gtceu.gui.item_auto_output.unselected",
@@ -1340,9 +1487,9 @@ public class LangHandler {
                         §7Click to move the output to the currently selected side.
                         """);
         provider.add("gtceu.gui.fluid_auto_output.allow_input.enabled",
-                "allow fluids input from the output side");
+                "Allow fluids input from the output side");
         provider.add("gtceu.gui.fluid_auto_output.allow_input.disabled",
-                "disable fluids input from the output side");
+                "Disable fluids input from the output side");
         provider.add("gtceu.gui.fluid_auto_output.enabled", "Fluid Auto Output: §aEnabled");
         provider.add("gtceu.gui.fluid_auto_output.disabled", "Fluid Auto Output: §cDisabled");
         multilineLang(provider, "gtceu.gui.fluid_auto_output.unselected",
@@ -1379,6 +1526,7 @@ public class LangHandler {
         provider.add("gtceu.gui.content.chance_base_logic", "Base Chance: %s%% (%s)");
         provider.add("gtceu.gui.content.chance_no_boost", "Chance: %s%%");
         provider.add("gtceu.gui.content.chance_no_boost_logic", "Chance: %s%% (%s)");
+        provider.add("gtceu.gui.content.loot_table", "Loot Table: %s");
         provider.add("gtceu.gui.content.chance_tier_boost_plus", "Bonus Chance: +%s%%/tier");
         provider.add("gtceu.gui.content.chance_tier_boost_minus", "Bonus Chance: -%s%%/tier");
         provider.add("gtceu.gui.content.chance_boosted", "Chance at Tier: %s%%");
@@ -1386,6 +1534,14 @@ public class LangHandler {
         provider.add("gtceu.gui.content.count_range", "%s-%sx");
         provider.add("gtceu.gui.content.fluid_range", "%s-%smB");
         provider.add("gtceu.gui.content.range", "%s-%s");
+        provider.add("gtceu.gui.content.average", "Average: %s");
+        provider.add("gtceu.gui.content.average_base", "Base Average: %s");
+        provider.add("gtceu.gui.content.average_tier_boost_plus", "Bonus Weight: +%s%%/tier");
+        provider.add("gtceu.gui.content.average_tier_boost_minus", "Bonus Weight: -%s%%/tier");
+        provider.add("gtceu.gui.content.average_boosted", "Average at Tier: %s");
+        provider.add("gtceu.gui.content.odds_most_likely", "Most Likely: %sx (%s%%)");
+        provider.add("gtceu.gui.content.odds_line", "%sx: %s%%");
+        provider.add("gtceu.gui.content.odds_hold_shift", "§7Hold §d[SHIFT]§7 to show Odds Info");
         provider.add("gtceu.gui.content.times_item", "x %s");
 
         provider.add("gtceu.chance_logic.or", "OR");
@@ -1396,6 +1552,8 @@ public class LangHandler {
 
         provider.add("gtceu.gui.content.per_tick", "§aConsumed/Produced Per Tick§r");
         provider.add("gtceu.gui.content.tips.per_tick_short", "§a/tick§r");
+        provider.add("gtceu.gui.content.per_n_ticks", "§aConsumed/Produced Every %s Ticks§r");
+        provider.add("gtceu.gui.content.tips.per_n_ticks_short", "§a/%st§r");
         provider.add("gtceu.gui.content.tips.per_second_short", "§a/second§r");
 
         provider.add("gtceu.gui.content.units.per_tick", "/t");
@@ -1404,6 +1562,8 @@ public class LangHandler {
         provider.add("gtceu.gui.me_network.online", "Network Status: §2Online§r");
         provider.add("gtceu.gui.me_network.offline", "Network Status: §4Offline§r");
         provider.add("gtceu.gui.waiting_list", "Sending Queue:");
+        provider.add("gtceu.gui.amount_dialog.title", "Amount");
+        provider.add("gtceu.gui.amount_dialog.set", "Set");
         provider.add("gtceu.gui.config_slot", "§fConfig Slot§r");
         provider.add("gtceu.gui.config_slot.set", "§7Click to §bset/select§7 config slot.§r");
         provider.add("gtceu.gui.config_slot.scroll", "§7Scroll wheel to §achange§7 config amount.§r");
@@ -1744,6 +1904,7 @@ public class LangHandler {
         provider.add("gtceu.ender_item_link_cover.title", "Ender Item Link");
         provider.add("gtceu.ender_redstone_link_cover.title", "Ender Redstone Link");
         provider.add("gtceu.ender_redstone_link_cover.label", "Redstone power: %d");
+        provider.add("gtceu.computer_monitor_cover.title", "Computer Monitor");
         provider.add("gtceu.gui.computer_monitor_cover.update_interval", "Update interval (in ticks)");
         provider.add("gtceu.gui.computer_monitor_cover.edit_blank_placeholders", "Edit blank placeholders");
         provider.add("gtceu.gui.computer_monitor_cover.edit_displayed_text", "Edit displayed text");

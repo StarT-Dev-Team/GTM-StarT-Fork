@@ -12,6 +12,7 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.component.IDataItem;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.multiblock.CleanroomType;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.RecipeCondition;
 import com.gregtechceu.gtceu.api.recipe.ResearchData;
 import com.gregtechceu.gtceu.api.recipe.ResearchRecipeBuilder;
@@ -20,9 +21,14 @@ import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.ingredient.*;
 import com.gregtechceu.gtceu.api.recipe.ingredient.nbtpredicate.NBTPredicate;
+import com.gregtechceu.gtceu.api.recipe.loot.LootTableOutputs;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
 import com.gregtechceu.gtceu.common.recipe.condition.*;
+import com.gregtechceu.gtceu.common.valueprovider.WeightedInt;
+import com.gregtechceu.gtceu.common.valueprovider.distribution.Distributions;
+import com.gregtechceu.gtceu.common.valueprovider.distribution.IntDistribution;
+import com.gregtechceu.gtceu.common.valueprovider.distribution.WeightFunction;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.gregtechceu.gtceu.data.recipe.builder.LayeredRecipeInfo;
@@ -64,6 +70,7 @@ import dev.latvian.mods.kubejs.recipe.component.TimeComponent;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeConstructor;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeSchema;
 import dev.latvian.mods.kubejs.util.ConsoleJS;
+import dev.latvian.mods.rhino.Wrapper;
 import dev.latvian.mods.rhino.util.HideFromJS;
 import lombok.Getter;
 import lombok.Setter;
@@ -84,7 +91,6 @@ public interface GTRecipeSchema {
     @Accessors(chain = true, fluent = true)
     class GTRecipeJS extends RecipeJS {
 
-        @Setter
         public boolean perTick;
         @Setter
         public int chance = ChanceLogic.getMaxChancedValue();
@@ -492,6 +498,66 @@ public interface GTRecipeSchema {
             return output(ItemRecipeCapability.CAP, new ExtendedOutputItem(stack, UniformInt.of(min, max)));
         }
 
+        private WeightedInt buildWeights(IntDistribution distribution, int min, int max) {
+            try {
+                return distribution.build(min, max);
+            } catch (IllegalArgumentException e) {
+                throw new RecipeExceptionJS(String.format("%s, id: %s", e.getMessage(), id));
+            }
+        }
+
+        private WeightedInt buildWeights(Object weights) {
+            Object unwrapped = weights instanceof Wrapper wrapper ? wrapper.unwrap() : weights;
+
+            if (unwrapped instanceof WeightedInt table) {
+                return table;
+            }
+            if (unwrapped instanceof Map<?, ?> map) {
+                try {
+                    return Distributions.fromMap(map);
+                } catch (IllegalArgumentException e) {
+                    throw new RecipeExceptionJS(String.format("%s, id: %s", e.getMessage(), id));
+                }
+            }
+
+            throw new RecipeExceptionJS(String.format(
+                    "weights must be a map of amounts to weights or a table from Distributions.fromMap, id: %s", id));
+        }
+
+        private GTRecipeJS weightedItemInput(ItemStack stack, WeightedInt provider) {
+            validateItems("weighted input", stack);
+            return input(ItemRecipeCapability.CAP, new ExtendedOutputItem(stack, provider));
+        }
+
+        private GTRecipeJS weightedItemOutput(ItemStack stack, WeightedInt provider) {
+            validateItems("weighted output", stack);
+            return output(ItemRecipeCapability.CAP, new ExtendedOutputItem(stack, provider));
+        }
+
+        public GTRecipeJS outputItemsWeighted(ItemStack stack, int min, int max, IntDistribution distribution) {
+            return weightedItemOutput(stack, buildWeights(distribution, min, max));
+        }
+
+        public GTRecipeJS outputItemsWeighted(ItemStack stack, int min, int max, WeightFunction function) {
+            return outputItemsWeighted(stack, min, max, Distributions.fromFunction(function));
+        }
+
+        public GTRecipeJS outputItemsWeighted(ItemStack stack, Object weights) {
+            return weightedItemOutput(stack, buildWeights(weights));
+        }
+
+        public GTRecipeJS inputItemsWeighted(ItemStack stack, int min, int max, IntDistribution distribution) {
+            return weightedItemInput(stack, buildWeights(distribution, min, max));
+        }
+
+        public GTRecipeJS inputItemsWeighted(ItemStack stack, int min, int max, WeightFunction function) {
+            return inputItemsWeighted(stack, min, max, Distributions.fromFunction(function));
+        }
+
+        public GTRecipeJS inputItemsWeighted(ItemStack stack, Object weights) {
+            return weightedItemInput(stack, buildWeights(weights));
+        }
+
         public GTRecipeJS outputItemsRanged(TagPrefix orePrefix, Material material, int min, int max) {
             return outputItemsRanged(ChemicalHelper.get(orePrefix, material), min, max);
         }
@@ -767,6 +833,26 @@ public interface GTRecipeSchema {
             return chancedOutputLogic(FluidRecipeCapability.CAP, logic);
         }
 
+        public GTRecipeJS outputLootTable(ResourceLocation lootTable) {
+            if (perTick) throw new RecipeExceptionJS("Loot table outputs cannot be per tick");
+            if (getValue(DATA) == null) setValue(DATA, new CompoundTag());
+            LootTableOutputs.addTo(getValue(DATA), lootTable, tierChanceBoost);
+            save();
+            return this;
+        }
+
+        public GTRecipeJS outputLootTable(ResourceLocation lootTable, ChanceLogic logic) {
+            return outputLootTable(lootTable, logic, tierChanceBoost);
+        }
+
+        public GTRecipeJS outputLootTable(ResourceLocation lootTable, ChanceLogic logic, int tierChanceBoost) {
+            int lastTierChanceBoost = this.tierChanceBoost;
+            this.tierChanceBoost = tierChanceBoost;
+            outputLootTable(lootTable);
+            this.tierChanceBoost = lastTierChanceBoost;
+            return chancedItemOutputLogic(logic);
+        }
+
         public GTRecipeJS chancedInputLogic(RecipeCapability<?> cap, ChanceLogic logic) {
             if (getValue(INPUT_CHANCE_LOGICS) == null) setValue(INPUT_CHANCE_LOGICS, new HashMap<>());
             getValue(INPUT_CHANCE_LOGICS).put(cap, logic);
@@ -793,6 +879,27 @@ public interface GTRecipeSchema {
             if (getValue(TICK_INPUT_CHANCE_LOGICS) == null) setValue(TICK_INPUT_CHANCE_LOGICS, new HashMap<>());
             getValue(TICK_INPUT_CHANCE_LOGICS).put(cap, logic);
             save();
+            return this;
+        }
+
+        public GTRecipeJS perTick(boolean enabled) {
+            return perNTick(1, enabled);
+        }
+
+        public GTRecipeJS perNTick(int ticks, boolean enabled) {
+            if (enabled) {
+                if (ticks < 1) GTCEu.LOGGER.error("Tick period must be >= 1", new IllegalArgumentException());
+
+                int existing = getValue(DATA) == null ? 0 : getValue(DATA).getInt(GTRecipe.tickPeriodKey);
+
+                if (existing > 0 && existing != ticks)
+                    GTCEu.LOGGER.error("Tick period already exists", new IllegalArgumentException());
+
+                if (ticks > 1) addData(GTRecipe.tickPeriodKey, ticks);
+            }
+
+            this.perTick = enabled;
+
             return this;
         }
 
@@ -844,6 +951,30 @@ public interface GTRecipeSchema {
             FluidStack stack = new FluidStack(output.getFluid(), (int) output.getAmount(), output.getNbt());
             return output(FluidRecipeCapability.CAP,
                     IntProviderFluidIngredient.of(FluidIngredient.of(stack), range));
+        }
+
+        public GTRecipeJS outputFluidsWeighted(FluidStackJS output, int min, int max, IntDistribution distribution) {
+            return outputFluidsRanged(output, buildWeights(distribution, min, max));
+        }
+
+        public GTRecipeJS outputFluidsWeighted(FluidStackJS output, int min, int max, WeightFunction function) {
+            return outputFluidsWeighted(output, min, max, Distributions.fromFunction(function));
+        }
+
+        public GTRecipeJS outputFluidsWeighted(FluidStackJS output, Object weights) {
+            return outputFluidsRanged(output, buildWeights(weights));
+        }
+
+        public GTRecipeJS inputFluidsWeighted(FluidStackJS input, int min, int max, IntDistribution distribution) {
+            return inputFluidsRanged(input, buildWeights(distribution, min, max));
+        }
+
+        public GTRecipeJS inputFluidsWeighted(FluidStackJS input, int min, int max, WeightFunction function) {
+            return inputFluidsWeighted(input, min, max, Distributions.fromFunction(function));
+        }
+
+        public GTRecipeJS inputFluidsWeighted(FluidStackJS input, Object weights) {
+            return inputFluidsRanged(input, buildWeights(weights));
         }
 
         //////////////////////////////////////
@@ -1325,6 +1456,9 @@ public interface GTRecipeSchema {
         }
 
         public InputItem readInputItem(Object from) {
+            if (from instanceof OutputItem ranged && ranged.rolls != null) {
+                return InputItem.of(IntProviderIngredient.of(ranged.item, ranged.rolls), 1);
+            }
             if (from instanceof SizedIngredient ingr) {
                 return InputItem.of(ingr.getInner(), ingr.getAmount());
             } else if (from instanceof JsonObject jsonObject) {
@@ -1339,6 +1473,7 @@ public interface GTRecipeSchema {
         }
 
         public JsonElement writeInputItem(InputItem value) {
+            if (value.ingredient instanceof IntProviderIngredient ranged) return ranged.toJson();
             if (value.ingredient instanceof SizedIngredient sized) return sized.toJson();
             else return SizedIngredient.create(value.ingredient, value.count).toJson();
         }

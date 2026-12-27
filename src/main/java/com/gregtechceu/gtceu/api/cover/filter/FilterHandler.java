@@ -3,21 +3,20 @@ package com.gregtechceu.gtceu.api.cover.filter;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.cover.CoverBehavior;
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
-import com.gregtechceu.gtceu.api.gui.widget.SlotWidget;
+import com.gregtechceu.gtceu.api.gui.widget.MenuSlots;
 import com.gregtechceu.gtceu.api.machine.MachineCoverContainer;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 
-import com.lowdragmc.lowdraglib.gui.texture.GuiTextureGroup;
-import com.lowdragmc.lowdraglib.gui.widget.Widget;
-import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
-import com.lowdragmc.lowdraglib.syncdata.IEnhancedManaged;
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.field.FieldManagedStorage;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
+import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
+import com.lowdragmc.lowdraglib2.syncdata.IManaged;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
+import com.lowdragmc.lowdraglib2.syncdata.storage.FieldManagedStorage;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 import lombok.Getter;
@@ -30,24 +29,25 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class FilterHandler<T, F extends Filter<T, F>> implements IEnhancedManaged {
+public abstract class FilterHandler<T, F extends Filter<T, F>> implements IManaged {
 
-    private final IEnhancedManaged container;
+    private static final String REBUILD_MESSAGE = "gtceu:filter_rebuild";
+
+    private final IManaged container;
 
     @Persisted
     @DescSynced
-    @Getter
     private @NotNull ItemStack filterItem = ItemStack.EMPTY;
 
     private @Nullable F filter;
     private @Nullable CustomItemStackHandler filterSlot;
-    private @Nullable WidgetGroup filterGroup;
+    private @Nullable UIElement filterGroup;
 
     private @NotNull Consumer<F> onFilterLoaded = (filter) -> {};
     private @NotNull Consumer<F> onFilterRemoved = (filter) -> {};
     private @NotNull Consumer<F> onFilterUpdated = (filter) -> {};
 
-    public FilterHandler(IEnhancedManaged container) {
+    public FilterHandler(IManaged container) {
         this.container = container;
     }
 
@@ -61,19 +61,32 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IEnhan
     // ***** PUBLIC API ******//
     //////////////////////////////////
 
-    public Widget createFilterSlotUI(int xPos, int yPos) {
-        return new SlotWidget(getFilterSlot(), 0, xPos, yPos)
-                .setChangeListener(this::updateFilter)
-                .setBackgroundTexture(new GuiTextureGroup(GuiTextures.SLOT, GuiTextures.FILTER_SLOT_OVERLAY));
+    public ItemSlot createFilterSlotUI() {
+        var slot = new ItemSlot().bind(getFilterSlot(), 0);
+        slot.style(style -> style.backgroundTexture(GuiTextures.SLOT));
+        slot.slotStyle(style -> style.slotOverlay(GuiTextures.FILTER_SLOT_OVERLAY).showSlotOverlayOnlyEmpty(true));
+        return slot;
     }
 
-    public Widget createFilterConfigUI(int xPos, int yPos, int width, int height) {
-        this.filterGroup = new WidgetGroup(xPos, yPos, width, height);
+    public UIElement createFilterConfigUI() {
+        var group = new UIElement();
+        this.filterGroup = group;
+        group.onMessage(REBUILD_MESSAGE, tag -> {
+            if (this.filterGroup != group) return;
+            this.filterItem = ItemStack.of(tag.getCompound("item"));
+            if (this.filter != null) {
+                var oldFilter = this.filter;
+                this.filter = null;
+                this.onFilterRemoved.accept(oldFilter);
+            }
+            loadFilterFromItem();
+            rebuildFilterGroup();
+        });
         if (!this.filterItem.isEmpty()) {
-            this.filterGroup.addWidget(getFilter().openConfigurator(0, 0));
+            group.addChild(getFilter().openConfigurator());
         }
 
-        return this.filterGroup;
+        return group;
     }
 
     public boolean isFilterPresent() {
@@ -111,6 +124,29 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IEnhan
         return this;
     }
 
+    public @NotNull ItemStack getFilterItem() {
+        return (this.filterSlot != null) ? this.filterSlot.getStackInSlot(0) : this.filterItem;
+    }
+
+    public void setFilterItem(ItemStack item) {
+        getFilterSlot().setStackInSlot(0, item);
+        updateFilter();
+    }
+
+    public void clear() {
+        this.filterItem = ItemStack.EMPTY;
+        if (this.filterSlot != null) {
+            this.filterSlot.setStackInSlot(0, ItemStack.EMPTY);
+        }
+        if (this.filter != null) {
+            var oldFilter = this.filter;
+            this.filter = null;
+            this.onFilterRemoved.accept(oldFilter);
+        }
+        this.loadFilterFromItem();
+        this.notifyPersistence();
+    }
+
     ///////////////////////////////////////
     // ***** FILTER HANDLING ******//
     ///////////////////////////////////////
@@ -126,6 +162,7 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IEnhan
             };
 
             this.filterSlot.setFilter(this::canInsertFilterItem);
+            this.filterSlot.setOnContentsChanged(this::updateFilter);
         }
 
         return this.filterSlot;
@@ -143,17 +180,22 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IEnhan
         this.filterItem = filterContainer.getStackInSlot(0);
 
         if (this.filter != null) {
+            var oldFilter = this.filter;
             this.filter = null;
-            this.onFilterRemoved.accept(this.filter);
+            this.onFilterRemoved.accept(oldFilter);
         }
 
         loadFilterFromItem();
+        this.notifyPersistence();
     }
 
     private void loadFilterFromItem() {
         if (!this.filterItem.isEmpty()) {
             this.filter = loadFilter(this.filterItem);
-            filter.setOnUpdated(this.onFilterUpdated);
+            filter.setOnUpdated(f -> {
+                this.onFilterUpdated.accept(f);
+                this.notifyPersistence();
+            });
             if (filter instanceof SmartItemFilter smart &&
                     container instanceof CoverBehavior cover &&
                     cover.coverHolder instanceof MachineCoverContainer mcc) {
@@ -168,37 +210,35 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements IEnhan
     }
 
     private void updateFilterGroupUI() {
+        if (this.filterGroup == null || GTCEu.isClientThread())
+            return;
+
+        rebuildFilterGroup();
+        var tag = new CompoundTag();
+        tag.put("item", this.filterItem.save(new CompoundTag()));
+        this.filterGroup.sendMessage(REBUILD_MESSAGE, tag);
+    }
+
+    private void rebuildFilterGroup() {
         if (this.filterGroup == null)
             return;
 
-        this.filterGroup.clearAllWidgets();
+        MenuSlots.clearChildren(this.filterGroup);
 
         if (!this.filterItem.isEmpty() && this.filter != null) {
-            this.filterGroup.addWidget(this.filter.openConfigurator(0, 0));
+            this.filterGroup.addChild(this.filter.openConfigurator());
         }
     }
 
     //////////////////////////////////////
-    // ***** LDLib SyncData ******//
+    // ***** LDLib2 SyncData ******//
     //////////////////////////////////////
-
-    public static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(FilterHandler.class);
 
     @Getter
     private final FieldManagedStorage syncStorage = new FieldManagedStorage(this);
 
     @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
-    }
-
-    @Override
-    public void onChanged() {
-        this.container.onChanged();
-    }
-
-    @Override
-    public void scheduleRenderUpdate() {
-        this.container.scheduleRenderUpdate();
+    public void notifyPersistence() {
+        this.container.notifyPersistence();
     }
 }

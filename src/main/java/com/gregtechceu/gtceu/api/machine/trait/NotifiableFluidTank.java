@@ -5,15 +5,15 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.RecipeTransaction;
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.gregtechceu.gtceu.api.transfer.fluid.CustomFluidTank;
 import com.gregtechceu.gtceu.api.transfer.fluid.IFluidHandlerModifiable;
 import com.gregtechceu.gtceu.utils.GTTransferUtils;
 
-import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
-import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
-import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 
 import net.minecraft.core.Direction;
 import net.minecraftforge.fluids.FluidStack;
@@ -25,13 +25,12 @@ import lombok.experimental.Accessors;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngredient>
                                  implements ICapabilityTrait, IFluidHandlerModifiable {
 
-    public static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(NotifiableFluidTank.class,
-            NotifiableRecipeHandlerTrait.MANAGED_FIELD_HOLDER);
     @Getter
     public final IO handlerIO;
     @Getter
@@ -54,6 +53,9 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
     @Getter
     @Setter
     private int basePriority;
+
+    @Setter
+    protected BooleanSupplier isIODisabled = () -> false;
 
     public NotifiableFluidTank(MetaMachine machine, int slots, int capacity, IO io, IO capabilityIO, int basePriority) {
         super(machine);
@@ -104,11 +106,6 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
     }
 
     @Override
-    public ManagedFieldHolder getFieldHolder() {
-        return MANAGED_FIELD_HOLDER;
-    }
-
-    @Override
     public List<FluidIngredient> handleRecipeInner(IO io, GTRecipe recipe, List<FluidIngredient> left,
                                                    boolean simulate) {
         return handleRecipe(io, recipe, left, simulate, handlerIO, storages, allowSameFluids);
@@ -133,6 +130,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
         // Necessary for simulation since we don't actually modify the slot's contents
         // Doesn't hurt for execution, and definitely cheaper than copying the entire storage
         FluidStack[] visited = new FluidStack[storages.length];
+        boolean recordUndo = !simulate && RecipeTransaction.isActive();
         for (var it = left.iterator(); it.hasNext();) {
             var ingredient = it.next();
             if (ingredient.isEmpty()) {
@@ -174,6 +172,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
                 if (existing != null) {
                     FluidStack output = fluids[0].copy();
                     output.setAmount(amount);
+                    if (recordUndo && visited[tank] == null) recordTankUndo(storages[tank]);
                     int filled = existing.fill(output, action);
                     if (filled > 0) {
                         visited[tank] = output.copy();
@@ -197,6 +196,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
                 if (io == IO.IN) {
                     if (current.isEmpty()) continue;
                     if (ingredient.test(current)) {
+                        if (recordUndo && visited[tank] == null) recordTankUndo(storages[tank]);
                         var drained = storages[tank].drain(Math.min(count, amount), action);
                         if (!drained.isEmpty()) {
                             visited[tank] = drained.copy();
@@ -210,6 +210,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
                     output.setAmount(amount);
                     if (visited[tank] == null || visited[tank].isFluidEqual(output)) {
                         if (count < storages[tank].getCapacity()) {
+                            if (recordUndo && visited[tank] == null) recordTankUndo(storages[tank]);
                             int filled = storages[tank].fill(output, action);
                             if (filled > 0) {
                                 visited[tank] = output.copy();
@@ -243,6 +244,11 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
         }
 
         return left.isEmpty() ? null : left;
+    }
+
+    private static void recordTankUndo(CustomFluidTank storage) {
+        var previous = storage.getFluid().copy();
+        RecipeTransaction.record(() -> storage.setFluid(previous));
     }
 
     @Override
@@ -382,6 +388,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
     @Override
     public int fill(FluidStack resource, FluidAction action) {
         if (!canCapInput()) return 0;
+        if (isIODisabled.getAsBoolean()) return 0;
         return fillInternal(resource, action);
     }
 
@@ -417,10 +424,9 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
     @NotNull
     @Override
     public FluidStack drain(FluidStack resource, FluidAction action) {
-        if (canCapOutput()) {
-            return drainInternal(resource, action);
-        }
-        return FluidStack.EMPTY;
+        if (!canCapOutput()) return FluidStack.EMPTY;
+        if (isIODisabled.getAsBoolean()) return FluidStack.EMPTY;
+        return drainInternal(resource, action);
     }
 
     public FluidStack drainInternal(FluidStack resource, FluidAction action) {
@@ -439,10 +445,9 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<FluidIngre
     @NotNull
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
-        if (canCapOutput()) {
-            return drainInternal(maxDrain, action);
-        }
-        return FluidStack.EMPTY;
+        if (!canCapOutput()) return FluidStack.EMPTY;
+        if (isIODisabled.getAsBoolean()) return FluidStack.EMPTY;
+        return drainInternal(maxDrain, action);
     }
 
     public FluidStack drainInternal(int maxDrain, FluidAction action) {
