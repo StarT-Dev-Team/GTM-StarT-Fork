@@ -1,12 +1,19 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.Set;
 
 public class BlastProperty implements IMaterialProperty {
 
@@ -66,6 +73,13 @@ public class BlastProperty implements IMaterialProperty {
     @Getter
     private int vacuumEUtOverride = -1;
 
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.of(PropertyKey.INGOT)));
+
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
+
     public BlastProperty(int blastTemperature) {
         this.blastTemperature = blastTemperature;
     }
@@ -95,11 +109,6 @@ public class BlastProperty implements IMaterialProperty {
     public void setBlastTemperature(int blastTemp) {
         if (blastTemp <= 0) throw new IllegalArgumentException("Blast Temperature must be greater than zero!");
         this.blastTemperature = blastTemp;
-    }
-
-    @Override
-    public void verifyProperty(MaterialProperties properties) {
-        properties.ensureSet(PropertyKey.INGOT, true);
     }
 
     public static GasTier validateGasTier(String gasTierName) {

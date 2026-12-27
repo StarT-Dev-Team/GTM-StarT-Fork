@@ -46,29 +46,24 @@ public class MaterialProperties {
         if (!key.getType().isInstance(value))
             throw new IllegalArgumentException("Material Property must be of the same type as the property key!");
 
-        if (hasProperty(key))
-            throw new IllegalArgumentException("Material Property " + key.toString() + " already registered!");
+        if (hasProperty(key)) throw new IllegalArgumentException("Material Property " + key + " already registered!");
 
         propertyMap.put(key, value);
         propertyMap.remove(PropertyKey.EMPTY);
+        // addNecessaryProperties();
     }
 
     public <T extends IMaterialProperty> void removeProperty(PropertyKey<T> property) {
         if (!hasProperty(property))
             throw new IllegalArgumentException("Material Property " + property.toString() + " not present!");
+
         propertyMap.remove(property);
-        if (propertyMap.isEmpty())
-            propertyMap.put(PropertyKey.EMPTY, PropertyKey.EMPTY.constructDefault());
+
+        if (propertyMap.isEmpty()) propertyMap.put(PropertyKey.EMPTY, PropertyKey.EMPTY.constructDefault());
     }
 
     public <T extends IMaterialProperty> void ensureSet(Set<PropertyKey<T>> keys, boolean verify) {
-        keys.forEach(key -> {
-            if (!hasProperty(key)) {
-                propertyMap.put(key, key.constructDefault());
-                propertyMap.remove(PropertyKey.EMPTY);
-                if (verify) verify();
-            }
-        });
+        keys.forEach(key -> ensureSet(key, verify));
     }
 
     public <T extends IMaterialProperty> void ensureSet(PropertyKey<T> key, boolean verify) {
@@ -83,21 +78,35 @@ public class MaterialProperties {
         ensureSet(key, false);
     }
 
-    public void verify() {
+    public void addNecessaryProperties() {
+        int loopCount = 0;
+
         List<IMaterialProperty> oldList;
         do {
             oldList = new ArrayList<>(propertyMap.values());
-            oldList.forEach(p -> p.verifyProperty(this));
-        } while (oldList.size() != propertyMap.size());
+            oldList.forEach(p -> p.ensureConstraint(this));
+            loopCount++;
+        } while (oldList.size() != propertyMap.size() && loopCount < 100);
+
+        if (loopCount == 100)
+            GTCEu.LOGGER.warn("Infinite loop aborted whilst attempting to ensure property constraints for material {}",
+                    this.material);
+    }
+
+    public void verify() {
+        addNecessaryProperties();
+
+        if (material != null && propertyMap.values().stream().anyMatch(p -> !p.verifyConstraint(material))) {
+            GTCEu.LOGGER.warn("Failed to verify properties for material {}", material);
+        }
+
+        if (propertyMap.isEmpty()) {
+            if (GTCEu.isDev()) GTCEu.LOGGER.debug("Creating empty placeholder Material {}", material);
+            propertyMap.put(PropertyKey.EMPTY, PropertyKey.EMPTY.constructDefault());
+        }
 
         if (propertyMap.keySet().stream().noneMatch(baseTypes::contains)) {
-            if (propertyMap.isEmpty()) {
-                if (GTCEu.isDev()) {
-                    GTCEu.LOGGER.debug("Creating empty placeholder Material {}", material);
-                }
-                propertyMap.put(PropertyKey.EMPTY, PropertyKey.EMPTY.constructDefault());
-            } else
-                throw new IllegalArgumentException("Material must have at least one of: " + baseTypes + " specified!");
+            throw new IllegalArgumentException("Material must have at least one of: " + baseTypes + " specified!");
         }
     }
 

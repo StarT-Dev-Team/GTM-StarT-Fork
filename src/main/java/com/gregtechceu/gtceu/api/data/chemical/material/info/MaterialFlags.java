@@ -14,6 +14,7 @@ public class MaterialFlags {
 
     private final Set<MaterialFlag> flags = new HashSet<>();
 
+    @SuppressWarnings("UnusedReturnValue")
     public MaterialFlags addFlags(MaterialFlag... flags) {
         this.flags.addAll(Arrays.asList(flags));
         this.addNecessaryFlags();

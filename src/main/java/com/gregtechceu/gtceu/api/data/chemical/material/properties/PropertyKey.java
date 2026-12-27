@@ -42,7 +42,7 @@ public class PropertyKey<T extends IMaterialProperty> implements IMaterialConstr
 
     protected T constructDefault() {
         try {
-            return type.newInstance();
+            return type.getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             return null;
         }
@@ -70,11 +70,5 @@ public class PropertyKey<T extends IMaterialProperty> implements IMaterialConstr
         return key;
     }
 
-    private static class EmptyProperty implements IMaterialProperty {
-
-        @Override
-        public void verifyProperty(MaterialProperties properties) {
-            // no-op
-        }
-    }
+    public static class EmptyProperty implements IMaterialProperty {}
 }

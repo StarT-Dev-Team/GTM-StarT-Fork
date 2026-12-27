@@ -15,6 +15,10 @@ public class ConstraintAtom<O extends IConstrainable<C>, C> implements IConstrai
         return new ConstraintAtom<>(value);
     }
 
+    public static <O extends IConstrainable<C>, C> Constraint<O, C> ofNot(C value) {
+        return new Constraint<>(Relation.NOT, Set.of(new ConstraintAtom<>(value)));
+    }
+
     @Override
     public boolean verifyConstraint(O param) {
         if (param == null) return false;

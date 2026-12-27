@@ -2,10 +2,10 @@ package com.gregtechceu.gtceu.utils.constraints;
 
 public enum Relation {
 
-    SINGLE(""),
     OR("|"),
     AND("&"),
-    XOR("^");
+    XOR("^"),
+    NOT("!");
 
     private final String symbol;
 

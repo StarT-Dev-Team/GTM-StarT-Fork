@@ -1,6 +1,11 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.data.recipe.misc.alloyblast.AlloyBlastRecipeProducer;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import net.minecraft.world.level.material.Fluid;
 
@@ -9,6 +14,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Set;
 import java.util.function.Supplier;
 
 public class AlloyBlastProperty implements IMaterialProperty {
@@ -17,6 +23,7 @@ public class AlloyBlastProperty implements IMaterialProperty {
      * Internal material fluid field
      */
     private Supplier<? extends Fluid> fluidSupplier;
+    @Getter
     private int temperature;
 
     @Getter
@@ -24,15 +31,20 @@ public class AlloyBlastProperty implements IMaterialProperty {
     @NotNull
     private AlloyBlastRecipeProducer recipeProducer = AlloyBlastRecipeProducer.DEFAULT_PRODUCER;
 
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.of(PropertyKey.BLAST), ConstraintAtom.of(PropertyKey.FLUID)));
+
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
+
     public AlloyBlastProperty(int temperature) {
         this.temperature = temperature;
     }
 
     @Override
-    public void verifyProperty(MaterialProperties materialProperties) {
-        materialProperties.ensureSet(PropertyKey.BLAST);
-        materialProperties.ensureSet(PropertyKey.FLUID);
-        this.temperature = materialProperties.getProperty(PropertyKey.BLAST).getBlastTemperature();
+    public void ensureAdditions(MaterialProperties properties) {
+        this.temperature = properties.getProperty(PropertyKey.BLAST).getBlastTemperature();
     }
 
     /**
@@ -50,9 +62,5 @@ public class AlloyBlastProperty implements IMaterialProperty {
     public void setTemperature(int fluidTemperature) {
         Preconditions.checkArgument(fluidTemperature > 0, "Invalid temperature");
         this.temperature = fluidTemperature;
-    }
-
-    public int getTemperature() {
-        return temperature;
     }
 }

@@ -42,7 +42,4 @@ public class DustProperty implements IMaterialProperty {
         if (burnTime < 0) throw new IllegalArgumentException("Burn Time cannot be negative!");
         this.burnTime = burnTime;
     }
-
-    @Override
-    public void verifyProperty(MaterialProperties properties) {}
 }

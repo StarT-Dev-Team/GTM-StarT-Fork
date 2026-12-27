@@ -17,6 +17,8 @@ public class Constraint<O extends IConstrainable<C>, C> implements IConstraintPa
     public Constraint(Relation relation, Set<IConstraintPart<O, C>> parts) {
         this.relation = relation;
         this.parts = parts;
+
+        validifyConstraint();
     }
 
     /**
@@ -31,10 +33,12 @@ public class Constraint<O extends IConstrainable<C>, C> implements IConstraintPa
 
     public void addPart(IConstraintPart<O, C> part) {
         this.parts.add(part);
+        validifyConstraint();
     }
 
     public void addParts(Set<IConstraintPart<O, C>> parts) {
         this.parts.addAll(parts);
+        validifyConstraint();
     }
 
     public boolean isEmpty() {
@@ -79,16 +83,24 @@ public class Constraint<O extends IConstrainable<C>, C> implements IConstraintPa
         return necessaryValues;
     }
 
+    private void validifyConstraint() {
+        if (relation == Relation.NOT && parts.size() > 1) {
+            throw new IllegalStateException("Constraint of type NOT is not allowed to have > 1 parts");
+        }
+    }
+
     @Override
     public boolean verifyConstraint(O param) {
         return switch (relation) {
             case OR -> parts.stream()
                     .anyMatch(part -> part.verifyConstraint(param));
-            case AND, SINGLE -> parts.stream()
+            case AND -> parts.stream()
                     .allMatch(part -> part.verifyConstraint(param));
             case XOR -> parts.stream()
                     .filter(p -> p.verifyConstraint(param))
                     .count() == 1;
+            case NOT -> parts.stream()
+                    .noneMatch(part -> part.verifyConstraint(param));
         };
     }
 

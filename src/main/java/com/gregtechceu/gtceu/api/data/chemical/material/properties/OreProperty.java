@@ -1,7 +1,11 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import net.minecraft.util.Mth;
 
@@ -10,10 +14,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 
 public class OreProperty implements IMaterialProperty {
 
@@ -92,6 +93,13 @@ public class OreProperty implements IMaterialProperty {
     @Getter
     private final List<Material> separatedInto = new ArrayList<>();
 
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.of(PropertyKey.DUST)));
+
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
+
     public OreProperty(int oreMultiplier, int byProductMultiplier) {
         this.oreMultiplier = oreMultiplier;
         this.byProductMultiplier = byProductMultiplier;
@@ -165,13 +173,9 @@ public class OreProperty implements IMaterialProperty {
     }
 
     @Override
-    public void verifyProperty(MaterialProperties properties) {
-        properties.ensureSet(PropertyKey.DUST, true);
-
-        if (!directSmeltResult.isNull())
-            directSmeltResult.getProperties().ensureSet(PropertyKey.DUST, true);
-        if (!washedIn.isNull())
-            washedIn.getProperties().ensureSet(PropertyKey.FLUID, true);
+    public void ensureAdditions(MaterialProperties properties) {
+        if (!directSmeltResult.isNull()) directSmeltResult.getProperties().ensureSet(PropertyKey.DUST, true);
+        if (!washedIn.isNull()) washedIn.getProperties().ensureSet(PropertyKey.FLUID, true);
         separatedInto.forEach(m -> m.getProperties().ensureSet(PropertyKey.DUST, true));
         oreByProducts.forEach(m -> m.getProperties().ensureSet(PropertyKey.DUST, true));
     }

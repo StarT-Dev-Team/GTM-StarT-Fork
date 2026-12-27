@@ -555,7 +555,6 @@ public class Material implements Comparable<Material>, IConstrainable<IMaterialC
 
     public void verifyMaterial() {
         this.properties.verify();
-        this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
 
         if (!flags.verifyFlags(this))
             GTCEu.LOGGER.warn("Verification for material {} failed, make sure no properties or flags are missing",
@@ -1901,7 +1900,11 @@ public class Material implements Comparable<Material>, IConstrainable<IMaterialC
             }
 
             this.flags.addNecessaryFlags();
+            this.properties.addNecessaryProperties();
+            this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
+
             Material mat = new Material(materialInfo, properties, flags);
+
             if (!itemTags.isEmpty()) {
                 mat.setItemTags(itemTags);
             }

@@ -142,10 +142,9 @@ public class ToolProperty implements IMaterialProperty {
     }
 
     @Override
-    public void verifyProperty(MaterialProperties properties) {
-        if (!properties.hasProperty(PropertyKey.WOOD)) {
-            if (!properties.hasProperty(PropertyKey.GEM)) properties.ensureSet(PropertyKey.INGOT, true);
-        }
+    public void ensureAdditions(MaterialProperties properties) {
+        if (!properties.hasProperty(PropertyKey.WOOD) && !properties.hasProperty(PropertyKey.GEM))
+            properties.ensureSet(PropertyKey.INGOT, true);
     }
 
     public void addEnchantmentForTools(Enchantment enchantment, int level) {
