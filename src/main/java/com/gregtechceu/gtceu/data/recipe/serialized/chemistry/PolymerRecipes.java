@@ -86,6 +86,7 @@ public class PolymerRecipes {
                 .duration(160).EUt(VA[LV]).save(provider);
 
         CHEMICAL_RECIPES.recipeBuilder("vinyl_chloride_from_ethane")
+                .circuitMeta(2)
                 .inputFluids(Chlorine.getFluid(4000))
                 .inputFluids(Ethane.getFluid(1000))
                 .outputFluids(VinylChloride.getFluid(1000))
