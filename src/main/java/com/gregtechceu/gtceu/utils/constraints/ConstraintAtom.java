@@ -1,7 +1,5 @@
 package com.gregtechceu.gtceu.utils.constraints;
 
-import com.gregtechceu.gtceu.GTCEu;
-
 import java.util.Objects;
 import java.util.Set;
 

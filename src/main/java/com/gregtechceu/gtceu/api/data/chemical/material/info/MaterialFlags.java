@@ -54,7 +54,7 @@ public class MaterialFlags {
     /////////////////
 
     /**
-     * Add to material to disable it's unification fully
+     * Add to material to disable its unification fully
      */
     @Deprecated
     public static final MaterialFlag NO_UNIFICATION = new MaterialFlag.Builder("no_unification").build();
@@ -117,33 +117,34 @@ public class MaterialFlags {
             .requireProp(PropertyKey.DUST)
             .build();
 
+    public static final MaterialFlag GENERATE_FOIL = new MaterialFlag.Builder("generate_foil")
+            .requireFlag(GENERATE_PLATE)
+            .build();
+
     public static final MaterialFlag GENERATE_DENSE = new MaterialFlag.Builder("generate_dense")
             .requireFlag(GENERATE_PLATE)
-            .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_ROD = new MaterialFlag.Builder("generate_rod")
             .requireProp(PropertyKey.DUST)
+            // TODO make ROD work with this OR requirement, currently fails on wood/treated wood/stone
+            // .requireAnyProps(PropertyKey.INGOT, PropertyKey.GEM)
             .build();
 
     public static final MaterialFlag GENERATE_BOLT_SCREW = new MaterialFlag.Builder("generate_bolt_screw")
             .requireFlag(GENERATE_ROD)
-            .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_FRAME = new MaterialFlag.Builder("generate_frame")
             .requireFlag(GENERATE_ROD)
-            .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_GEAR = new MaterialFlag.Builder("generate_gear")
             .requireAllFlags(GENERATE_PLATE, GENERATE_ROD)
-            .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag GENERATE_LONG_ROD = new MaterialFlag.Builder("generate_long_rod")
             .requireFlag(GENERATE_ROD)
-            .requireProp(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag FORCE_GENERATE_BLOCK = new MaterialFlag.Builder("force_generate_block")
@@ -162,7 +163,6 @@ public class MaterialFlags {
     public static final MaterialFlag EXCLUDE_PLATE_COMPRESSOR_RECIPE = new MaterialFlag.Builder(
             "exclude_plate_compressor_recipe")
             .requireFlag(GENERATE_PLATE)
-            .requireProp(PropertyKey.DUST)
             .build();
 
     /**
@@ -240,7 +240,6 @@ public class MaterialFlags {
      * Use to disable everything related to alloy blasting
      */
     public static final MaterialFlag DISABLE_ALLOY_PROPERTY = new MaterialFlag.Builder("disable_alloy_property")
-            .requireAllProps(PropertyKey.BLAST, PropertyKey.FLUID)
             .requireFlag(DISABLE_ALLOY_BLAST)
             .build();
 
@@ -258,15 +257,6 @@ public class MaterialFlags {
 
     public static final MaterialFlag SOLDER_MATERIAL_GOOD = new MaterialFlag.Builder("solder_material_good")
             .requireProp(PropertyKey.FLUID)
-            .build();
-
-    /////////////////
-    // INGOT | GEM //
-    /////////////////
-
-    public static final MaterialFlag GENERATE_FOIL = new MaterialFlag.Builder("generate_foil")
-            .requireFlag(GENERATE_PLATE)
-            .requireAnyProps(PropertyKey.INGOT, PropertyKey.GEM)
             .build();
 
     /////////////////
@@ -300,7 +290,6 @@ public class MaterialFlags {
 
     public static final MaterialFlag GENERATE_ROTOR = new MaterialFlag.Builder("generate_rotor")
             .requireAllFlags(GENERATE_BOLT_SCREW, GENERATE_RING, GENERATE_PLATE)
-            .requireProp(PropertyKey.INGOT)
             .build();
 
     public static final MaterialFlag GENERATE_ROUND = new MaterialFlag.Builder("generate_round")
