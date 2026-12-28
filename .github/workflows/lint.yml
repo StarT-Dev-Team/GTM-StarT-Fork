@@ -1,6 +1,17 @@
 name: Java Compile, Test & Format Check
+run-name: "${{ inputs.pull_request && format('Manual check of PR #{0}', inputs.pull_request) || '' }}"
 
 on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Number of the pull request to check
+        required: true
+        type: number
+      gametests:
+        description: Run the GameTests
+        default: false
+        type: boolean
   pull_request:
     paths:
       - "src/**"
@@ -15,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lint-${{ github.event.pull_request.number }}
+  group: lint-${{ github.event.pull_request.number || inputs.pull_request }}
   cancel-in-progress: true
 
 jobs:
@@ -28,6 +39,7 @@ jobs:
       - name: Checkout PR merged into its base
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.pull_request && format('refs/pull/{0}/merge', inputs.pull_request) || '' }}
           fetch-depth: 2
           persist-credentials: false
 
@@ -39,15 +51,18 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
 
       - name: Describe the pull request
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
         run: |
           mkdir -p "$RUNNER_TEMP/lint-report"
           git -c core.quotePath=off diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/lint-report/changed-files.txt"
-          jq -n --argjson pullRequest "$PR_NUMBER" --arg sourceCommit "$GITHUB_SHA" --arg root "$GITHUB_WORKSPACE" \
-            '{$pullRequest, $sourceCommit, $root}' > "$RUNNER_TEMP/lint-report/meta.json"
+          jq -n --argjson pullRequest "$PR_NUMBER" --arg headCommit "$(git rev-parse HEAD^2)" \
+            --arg sourceCommit "$(git rev-parse HEAD)" --arg root "$GITHUB_WORKSPACE" \
+            '{$pullRequest, $headCommit, $sourceCommit, $root}' > "$RUNNER_TEMP/lint-report/meta.json"
           # Spotless only checks files that differ from origin/develop (ratchetFrom). Point that at the base of
           # this PR, so that it reports exactly what the PR changes.
           git update-ref refs/remotes/origin/develop HEAD^1
@@ -71,7 +86,7 @@ jobs:
           echo "$code" > "$RUNNER_TEMP/lint-report/java.exit"
 
       - name: Run GameTests
-        if: contains(github.event.pull_request.labels.*.name, 'test')
+        if: inputs.gametests || contains(github.event.pull_request.labels.*.name, 'test')
         run: |
           set -o pipefail
           # The log only names the test methods. This is used to link them to their source.
