@@ -1,8 +1,10 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
+
 import lombok.Getter;
 
-public class PropertyKey<T extends IMaterialProperty> {
+public class PropertyKey<T extends IMaterialProperty> implements IMaterialConstraint {
 
     public static final PropertyKey<BlastProperty> BLAST = new PropertyKey<>("blast", BlastProperty.class);
     public static final PropertyKey<AlloyBlastProperty> ALLOY_BLAST = new PropertyKey<>("blast_alloy",
@@ -40,7 +42,7 @@ public class PropertyKey<T extends IMaterialProperty> {
 
     protected T constructDefault() {
         try {
-            return type.newInstance();
+            return type.getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             return null;
         }
@@ -68,11 +70,5 @@ public class PropertyKey<T extends IMaterialProperty> {
         return key;
     }
 
-    private static class EmptyProperty implements IMaterialProperty {
-
-        @Override
-        public void verifyProperty(MaterialProperties properties) {
-            // no-op
-        }
-    }
+    public static class EmptyProperty implements IMaterialProperty {}
 }

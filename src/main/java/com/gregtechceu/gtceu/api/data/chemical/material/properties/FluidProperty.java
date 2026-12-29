@@ -24,9 +24,11 @@ import java.util.function.Supplier;
 public class FluidProperty implements IMaterialProperty, FluidStorage {
 
     private final FluidStorageImpl storage = new FluidStorageImpl();
+
     @Getter
     @Setter
     private FluidStorageKey primaryKey = null;
+
     @Setter
     private @Nullable Fluid solidifyingFluid = null;
 
@@ -98,9 +100,7 @@ public class FluidProperty implements IMaterialProperty, FluidStorage {
     }
 
     @Override
-    public void verifyProperty(MaterialProperties properties) {
-        if (this.primaryKey == null) {
-            throw new IllegalStateException("FluidProperty cannot be empty!");
-        }
+    public void ensureAdditions(MaterialProperties properties) {
+        if (this.primaryKey == null) throw new IllegalStateException("FluidProperty cannot be empty!");
     }
 }

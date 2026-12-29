@@ -1,11 +1,17 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Set;
 
 public class IngotProperty implements IMaterialProperty {
 
@@ -43,25 +49,25 @@ public class IngotProperty implements IMaterialProperty {
     @NotNull
     private Material magneticMaterial = GTMaterials.NULL;
 
-    @Override
-    public void verifyProperty(MaterialProperties properties) {
-        properties.ensureSet(PropertyKey.DUST, true);
-        if (properties.hasProperty(PropertyKey.GEM)) {
-            throw new IllegalStateException(
-                    "Material " + properties.getMaterial() +
-                            " has both Ingot and Gem Property, which is not allowed!");
-        }
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.of(PropertyKey.DUST), ConstraintAtom.ofNot(PropertyKey.GEM)));
 
-        if (smeltingInto.isNull()) smeltingInto = properties.getMaterial();
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
+
+    @Override
+    public void ensureAdditions(MaterialProperties properties) {
+        boolean safeMaterial = properties.getMaterial() != null;
+        if (smeltingInto.isNull() && safeMaterial) smeltingInto = properties.getMaterial();
         else smeltingInto.getProperties().ensureSet(PropertyKey.INGOT, true);
 
-        if (arcSmeltingInto.isNull()) arcSmeltingInto = properties.getMaterial();
+        if (arcSmeltingInto.isNull() && safeMaterial) arcSmeltingInto = properties.getMaterial();
         else arcSmeltingInto.getProperties().ensureSet(PropertyKey.INGOT, true);
 
-        if (macerateInto.isNull()) macerateInto = properties.getMaterial();
+        if (macerateInto.isNull() && safeMaterial) macerateInto = properties.getMaterial();
         else macerateInto.getProperties().ensureSet(PropertyKey.INGOT, true);
 
-        if (!magneticMaterial.isNull())
-            magneticMaterial.getProperties().ensureSet(PropertyKey.INGOT, true);
+        if (!magneticMaterial.isNull()) magneticMaterial.getProperties().ensureSet(PropertyKey.INGOT, true);
     }
 }

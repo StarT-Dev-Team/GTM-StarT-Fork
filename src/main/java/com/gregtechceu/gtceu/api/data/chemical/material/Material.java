@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.chemical.material;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.Element;
@@ -22,6 +23,7 @@ import com.gregtechceu.gtceu.common.data.GTMedicalConditions;
 import com.gregtechceu.gtceu.integration.kjs.helpers.MaterialStackWrapper;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 import com.gregtechceu.gtceu.utils.GTMath;
+import com.gregtechceu.gtceu.utils.constraints.IConstrainable;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -51,7 +53,7 @@ import java.util.function.UnaryOperator;
 import static com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey.HAZARD;
 import static com.gregtechceu.gtceu.utils.FormattingUtil.toEnglishName;
 
-public class Material implements Comparable<Material> {
+public class Material implements Comparable<Material>, IConstrainable<IMaterialConstraint> {
 
     /**
      * Basic Info of this Material.
@@ -138,6 +140,7 @@ public class Material implements Comparable<Material> {
         this.properties = properties;
         this.flags = flags;
         this.properties.setMaterial(this);
+
         verifyMaterial();
     }
 
@@ -178,7 +181,9 @@ public class Material implements Comparable<Material> {
     public void addFlags(MaterialFlag... flags) {
         if (!GTCEuAPI.materialManager.canModifyMaterials())
             throw new IllegalStateException("Cannot add flag to material when registry is frozen!");
-        this.flags.addFlags(flags).verify(this);
+
+        this.flags.addFlags(flags);
+        this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
     }
 
     public boolean hasFlag(MaterialFlag flag) {
@@ -549,14 +554,35 @@ public class Material implements Comparable<Material> {
     }
 
     public void verifyMaterial() {
-        properties.verify();
-        flags.verify(this);
+        this.properties.verify();
+
+        if (!flags.verifyFlags(this))
+            GTCEu.LOGGER.warn("Verification for material {} failed, make sure no properties or flags are missing",
+                    this.getUnlocalizedName());
+
         this.chemicalFormula = calculateChemicalFormula();
         calculateDecompositionType();
     }
 
     public boolean isNull() {
         return this == GTMaterials.NULL;
+    }
+
+    @Override
+    public boolean satisfiesConstraint(IMaterialConstraint constraint) {
+        if (constraint instanceof MaterialFlag flag) return this.satisfiesConstraint(flag);
+        if (constraint instanceof PropertyKey<?> prop) return this.satisfiesConstraint(prop);
+
+        GTCEu.LOGGER.warn("Unsupported material constraint found of type {}: {}", constraint.getClass(), constraint);
+        return false;
+    }
+
+    public boolean satisfiesConstraint(MaterialFlag flag) {
+        return this.hasFlag(flag);
+    }
+
+    public boolean satisfiesConstraint(PropertyKey<?> property) {
+        return this.hasProperty(property);
     }
 
     @RemapPrefixForJS("kjs$")
@@ -1873,7 +1899,12 @@ public class Material implements Comparable<Material> {
                 properties.removeProperty(HAZARD);
             }
 
-            var mat = new Material(materialInfo, properties, flags);
+            this.flags.addNecessaryFlags();
+            this.properties.addNecessaryProperties();
+            this.properties.ensureSet(this.flags.getNecessaryProperties(), true);
+
+            Material mat = new Material(materialInfo, properties, flags);
+
             if (!itemTags.isEmpty()) {
                 mat.setItemTags(itemTags);
             }

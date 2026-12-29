@@ -1,18 +1,48 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
 import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.utils.GTMath;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.Set;
 
 import static com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags.GENERATE_FOIL;
 
 public class WireProperties implements IMaterialProperty {
 
+    @Setter
+    @Getter
     private long voltage;
+
+    @Setter
+    @Getter
     private int amperage;
+
+    @Setter
+    @Getter
     private int lossPerBlock;
+
+    @Setter
+    @Getter
     private int superconductorCriticalTemperature;
+
+    @Setter
+    @Getter
     private boolean isSuperconductor;
+
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.of(PropertyKey.DUST)));
+
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
 
     public WireProperties(long voltage, int baseAmperage, int lossPerBlock) {
         this(voltage, baseAmperage, lossPerBlock, false);
@@ -42,106 +72,16 @@ public class WireProperties implements IMaterialProperty {
         this(8, 1, 1, false);
     }
 
-    /**
-     * Retrieves the current wire voltage
-     *
-     * @return The current wire voltage
-     */
-    public long getVoltage() {
-        return voltage;
-    }
-
-    /**
-     * Sets the current wire voltage
-     *
-     * @param voltage The new wire voltage
-     */
-    public void setVoltage(long voltage) {
-        this.voltage = voltage;
-    }
-
-    /**
-     * Retrieves the current wire amperage
-     *
-     * @return The current wire amperage
-     */
-    public int getAmperage() {
-        return amperage;
-    }
-
-    /**
-     * Sets the current wire amperage
-     *
-     * @param amperage The new current wire amperage
-     */
-    public void setAmperage(int amperage) {
-        this.amperage = amperage;
-    }
-
-    /**
-     * Retrieves the current wire loss per block
-     *
-     * @return The current wire loss per block
-     */
-    public int getLossPerBlock() {
-        return lossPerBlock;
-    }
-
-    /**
-     * Sets the current wire loss per block
-     *
-     * @param lossPerBlock The new wire loss per block
-     */
-    public void setLossPerBlock(int lossPerBlock) {
-        this.lossPerBlock = lossPerBlock;
-    }
-
-    /**
-     * If the current wire is a Superconductor wire
-     *
-     * @return {@code true} if the current wire is a Superconductor
-     */
-    public boolean isSuperconductor() {
-        return isSuperconductor;
-    }
-
-    /**
-     * Sets the current wire to a superconductor wire
-     *
-     * @param isSuperconductor The new wire superconductor status
-     */
-    public void setSuperconductor(boolean isSuperconductor) {
-        this.isSuperconductor = isSuperconductor;
-    }
-
-    /**
-     * Retrieves the critical temperature of the superconductor (the temperature at which the superconductive phase
-     * transition happens)
-     *
-     * @return Critical temperature of the material
-     */
-    public int getSuperconductorCriticalTemperature() {
-        return superconductorCriticalTemperature;
-    }
-
-    /**
-     * Sets the material's critical temperature
-     *
-     * @param criticalTemperature The new critical temperature
-     */
-    public void setSuperconductorCriticalTemperature(int criticalTemperature) {
-        this.superconductorCriticalTemperature = this.isSuperconductor ? criticalTemperature : 0;
-    }
-
     @Override
-    public void verifyProperty(MaterialProperties properties) {
-        properties.ensureSet(PropertyKey.DUST, true);
-        if (properties.hasProperty(PropertyKey.INGOT)) {
-            // Ensure all Materials with Cables and voltage tier IV or above have a Foil for recipe generation
-            Material thisMaterial = properties.getMaterial();
-            if (!isSuperconductor && voltage >= GTValues.V[GTValues.IV] && !thisMaterial.hasFlag(GENERATE_FOIL)) {
-                thisMaterial.addFlags(GENERATE_FOIL);
-            }
+    public void ensureAdditions(MaterialProperties properties) {
+        if (!properties.hasProperty(PropertyKey.INGOT)) return;
+
+        // Ensure all Materials with Cables and voltage tier IV or above have a Foil for recipe generation
+        Material thisMaterial = properties.getMaterial();
+        if (thisMaterial == null) return;
+
+        if (!isSuperconductor && voltage >= GTValues.V[GTValues.IV] && !thisMaterial.hasFlag(GENERATE_FOIL)) {
+            thisMaterial.addFlags(GENERATE_FOIL);
         }
     }
 

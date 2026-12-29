@@ -49,6 +49,7 @@ public class ArmorProperty implements IMaterialProperty {
 
     @Setter
     private String name = "gtceu:metal";
+
     @Getter
     @Setter
     private CustomTextureGetter customTextureGetter = (stack, entity, slot, overlay) -> null;
@@ -79,7 +80,7 @@ public class ArmorProperty implements IMaterialProperty {
     }
 
     @Override
-    public void verifyProperty(MaterialProperties properties) {
+    public void ensureAdditions(MaterialProperties properties) {
         if (this.material == null) {
             this.material = properties.getMaterial();
         }

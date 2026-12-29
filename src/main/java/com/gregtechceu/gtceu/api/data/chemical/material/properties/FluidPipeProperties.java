@@ -1,10 +1,15 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
 import com.gregtechceu.gtceu.api.capability.IPropertyFluidFilter;
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.fluids.FluidState;
 import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttribute;
 import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttributes;
 import com.gregtechceu.gtceu.utils.GTMath;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
 
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
@@ -14,6 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.Collection;
+import java.util.Set;
 
 public class FluidPipeProperties implements IMaterialProperty, IPropertyFluidFilter {
 
@@ -25,23 +31,36 @@ public class FluidPipeProperties implements IMaterialProperty, IPropertyFluidFil
     @Getter
     @Setter
     private int throughput;
+
     @Getter
     @Setter
     private int channels;
+
     @Getter
     @Setter
     private int maxFluidTemperature;
+
     @Getter
     @Setter
     private boolean gasProof;
+
     @Getter
     @Setter
     private boolean cryoProof;
+
     @Getter
     @Setter
     private boolean plasmaProof;
 
     private final Object2BooleanMap<FluidAttribute> containmentPredicate = new Object2BooleanOpenHashMap<>();
+
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.ofNot(PropertyKey.ITEM_PIPE), new Constraint<>(Relation.OR,
+                    Set.of(ConstraintAtom.of(PropertyKey.INGOT), ConstraintAtom.of(PropertyKey.WOOD)))));
+
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
 
     public FluidPipeProperties(int maxFluidTemperature, int throughput, boolean gasProof, boolean acidProof,
                                boolean cryoProof, boolean plasmaProof, int channels) {
@@ -63,16 +82,8 @@ public class FluidPipeProperties implements IMaterialProperty, IPropertyFluidFil
     }
 
     @Override
-    public void verifyProperty(MaterialProperties properties) {
-        if (!properties.hasProperty(PropertyKey.WOOD)) {
-            properties.ensureSet(PropertyKey.INGOT, true);
-        }
-
-        if (properties.hasProperty(PropertyKey.ITEM_PIPE)) {
-            throw new IllegalStateException(
-                    "Material " + properties.getMaterial() +
-                            " has both Fluid and Item Pipe Property, which is not allowed!");
-        }
+    public void ensureAdditions(MaterialProperties properties) {
+        if (!properties.hasProperty(PropertyKey.WOOD)) properties.ensureSet(PropertyKey.INGOT, true);
     }
 
     @Override

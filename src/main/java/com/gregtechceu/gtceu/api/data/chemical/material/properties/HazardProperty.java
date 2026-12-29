@@ -43,9 +43,6 @@ public class HazardProperty implements IMaterialProperty {
         this.progressionMultiplier = progressionMultiplier;
     }
 
-    @Override
-    public void verifyProperty(MaterialProperties properties) {}
-
     public record HazardTrigger(String name, ProtectionType protectionType, Set<TagPrefix> affectedTagPrefixes)
             implements StringRepresentable {
 

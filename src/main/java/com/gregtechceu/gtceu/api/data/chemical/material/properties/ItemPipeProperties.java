@@ -1,18 +1,40 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import com.gregtechceu.gtceu.api.data.chemical.material.IMaterialConstraint;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.utils.GTMath;
+import com.gregtechceu.gtceu.utils.constraints.Constraint;
+import com.gregtechceu.gtceu.utils.constraints.ConstraintAtom;
+import com.gregtechceu.gtceu.utils.constraints.Relation;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.Set;
 
 public class ItemPipeProperties implements IMaterialProperty {
 
     /**
      * Items will try to take the path with the lowest priority
      */
+    @Setter
+    @Getter
     private int priority;
 
     /**
      * rate in stacks per sec
      */
+    @Setter
+    @Getter
     private float transferRate;
+
+    private static final Constraint<Material, IMaterialConstraint> constraint = new Constraint<>(Relation.AND,
+            Set.of(ConstraintAtom.ofNot(PropertyKey.FLUID_PIPE), new Constraint<>(Relation.OR,
+                    Set.of(ConstraintAtom.of(PropertyKey.INGOT), ConstraintAtom.of(PropertyKey.WOOD)))));
+
+    public Constraint<Material, IMaterialConstraint> getConstraint() {
+        return constraint;
+    }
 
     public ItemPipeProperties(int priority, float transferRate) {
         this.priority = priority;
@@ -26,51 +48,9 @@ public class ItemPipeProperties implements IMaterialProperty {
         this(1, 0.25f);
     }
 
-    /**
-     * Retrieves the priority of the item pipe
-     *
-     * @return The item pipe priority
-     */
-    public int getPriority() {
-        return priority;
-    }
-
-    /**
-     * Sets the Priority of the item pipe
-     */
-    public void setPriority(int priority) {
-        this.priority = priority;
-    }
-
-    /**
-     * Retrieve the transfer rate of the item pipe
-     *
-     * @return The transfer rate of the item pipe
-     */
-    public float getTransferRate() {
-        return transferRate;
-    }
-
-    /**
-     * Sets the transfer rate of the item pipe
-     *
-     * @param transferRate The transfer rate
-     */
-    public void setTransferRate(float transferRate) {
-        this.transferRate = transferRate;
-    }
-
     @Override
-    public void verifyProperty(MaterialProperties properties) {
-        if (!properties.hasProperty(PropertyKey.WOOD)) {
-            properties.ensureSet(PropertyKey.INGOT, true);
-        }
-
-        if (properties.hasProperty(PropertyKey.FLUID_PIPE)) {
-            throw new IllegalStateException(
-                    "Material " + properties.getMaterial() +
-                            " has both Fluid and Item Pipe Property, which is not allowed!");
-        }
+    public void ensureAdditions(MaterialProperties properties) {
+        if (!properties.hasProperty(PropertyKey.WOOD)) properties.ensureSet(PropertyKey.INGOT, true);
     }
 
     @Override
