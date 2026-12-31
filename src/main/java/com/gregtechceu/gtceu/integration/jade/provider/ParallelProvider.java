@@ -5,7 +5,9 @@ import com.gregtechceu.gtceu.api.capability.IParallelHatch;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeSerializer;
+import com.gregtechceu.gtceu.common.data.GTParallelTypes;
 import com.gregtechceu.gtceu.utils.FormattingUtil;
 
 import net.minecraft.ChatFormatting;
@@ -80,19 +82,27 @@ public class ParallelProvider implements IBlockComponentProvider, IServerDataPro
                 if (controller instanceof IRecipeLogicMachine rlm &&
                         rlm.getRecipeLogic().isActive() &&
                         rlm.getRecipeLogic().getLastRecipe() != null) {
-                    var recipe = rlm.getRecipeLogic().getLastRecipe();
-                    tag.putInt("parallel", recipe.parallels);
-                    tag.put("parallelsByType", GTRecipeSerializer.PARALLELS_BY_TYPE_CODEC
-                            .encodeStart(NbtOps.INSTANCE, recipe.parallelsByType).result().orElse(new CompoundTag()));
-                    tag.putBoolean("exact", true);
+                    writeRecipe(tag, rlm.getRecipeLogic().getLastRecipe());
                 }
 
                 controller.getParallelHatch().ifPresent(hatch -> {
                     tag.putInt("hatchParallel", hatch.getCurrentParallel());
                     tag.putInt("hatchMinParallel", hatch.getMinimumParallel());
                 });
-            }
+            } else if (blockEntity.getMetaMachine() instanceof IRecipeLogicMachine rlm &&
+                    rlm.getRecipeLogic().isActive() &&
+                    rlm.getRecipeLogic().getLastRecipe() != null &&
+                    rlm.getRecipeLogic().getLastRecipe().parallelsByType.containsKey(GTParallelTypes.KINETIC)) {
+                        writeRecipe(tag, rlm.getRecipeLogic().getLastRecipe());
+                    }
         }
+    }
+
+    private static void writeRecipe(CompoundTag tag, GTRecipe recipe) {
+        tag.putInt("parallel", recipe.parallels);
+        tag.put("parallelsByType", GTRecipeSerializer.PARALLELS_BY_TYPE_CODEC
+                .encodeStart(NbtOps.INSTANCE, recipe.parallelsByType).result().orElse(new CompoundTag()));
+        tag.putBoolean("exact", true);
     }
 
     @Override

@@ -1240,6 +1240,7 @@ public class LangHandler {
         provider.add("gtceu.parallel_type.steam", "- %dx from Steam Parallels");
         provider.add("gtceu.parallel_type.multi_smelter", "- %dx from Multi Smelter Parallels");
         provider.add("gtceu.parallel_type.generator", "- %dx from Generator Parallels");
+        provider.add("gtceu.parallel_type.kinetic", "- %dx from Kinetics");
 
         provider.add("gtceu.multiblock.multiple_recipemaps.header", "Machine Mode:");
         provider.add("gtceu.multiblock.multiple_recipemaps.tooltip",

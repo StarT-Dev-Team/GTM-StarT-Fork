@@ -21,6 +21,7 @@ public class GTParallelTypes {
     public final static ParallelType STEAM = register("steam");
     public final static ParallelType MULTI_SMELTER = register("multi_smelter");
     public final static ParallelType GENERATOR = register("generator");
+    public final static ParallelType KINETIC = register("kinetic");
 
     public static void init() {
         ModLoader.get().postEvent(new GTCEuAPI.RegisterEvent<>(GTRegistries.PARALLEL_TYPES, ParallelType.class));

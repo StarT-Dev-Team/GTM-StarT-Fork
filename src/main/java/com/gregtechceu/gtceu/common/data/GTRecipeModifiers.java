@@ -553,7 +553,7 @@ public class GTRecipeModifiers {
 
         return ModifierFunction.builder()
                 .modifyAllContents(ContentModifier.multiplier(parallels))
-                .parallels(parallels)
+                .parallels(parallels, GTParallelTypes.KINETIC)
                 .build();
     }
 
@@ -587,7 +587,7 @@ public class GTRecipeModifiers {
 
         if (parallels > 1) {
             builder.modifyAllContents(ContentModifier.multiplier(parallels))
-                    .parallels(parallels);
+                    .parallels(parallels, GTParallelTypes.KINETIC);
         }
 
         return builder.build();

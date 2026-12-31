@@ -10,6 +10,7 @@ import com.gregtechceu.gtceu.common.machine.kinetic.IKineticMachine;
 import com.gregtechceu.gtceu.common.machine.kinetic.KineticMachineDefinition;
 import com.gregtechceu.gtceu.common.machine.trait.NotifiableStressTrait;
 import com.gregtechceu.gtceu.common.registry.GTRegistration;
+import com.gregtechceu.gtceu.syncdata.LegacyManagedData;
 
 import com.lowdragmc.lowdraglib2.Platform;
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture;
@@ -142,6 +143,11 @@ public class KineticMachineBlockEntity extends SplitShaftBlockEntity implements 
     public void onLoad() {
         super.onLoad();
         helper.onLoad();
+    }
+
+    @Override
+    public void setChanged() {
+        helper.setChanged();
     }
 
     @Override
@@ -367,8 +373,15 @@ public class KineticMachineBlockEntity extends SplitShaftBlockEntity implements 
         super.write(compound, clientPacket);
         compound.putFloat("workingSpeed", workingSpeed);
         if (clientPacket) {
+            compound.remove(LegacyManagedData.MANAGED);
             compound.put(getSyncTag(), serializeInitialData(Platform.getFrozenRegistry()));
         }
+    }
+
+    @Override
+    public void writeSafe(CompoundTag compound) {
+        super.writeSafe(compound);
+        compound.remove(LegacyManagedData.MANAGED);
     }
 
     @Override

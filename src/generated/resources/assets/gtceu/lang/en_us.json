@@ -3826,6 +3826,7 @@
   "gtceu.parallel_type.batch": "- %dx from Batching",
   "gtceu.parallel_type.generator": "- %dx from Generator Parallels",
   "gtceu.parallel_type.hatch": "- %dx from Parallel Hatch",
+  "gtceu.parallel_type.kinetic": "- %dx from Kinetics",
   "gtceu.parallel_type.multi_smelter": "- %dx from Multi Smelter Parallels",
   "gtceu.parallel_type.steam": "- %dx from Steam Parallels",
   "gtceu.parallel_type.subtick": "- %dx from Subtick Parallels",
