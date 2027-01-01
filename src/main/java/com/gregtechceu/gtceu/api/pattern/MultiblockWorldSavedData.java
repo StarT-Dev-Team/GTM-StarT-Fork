@@ -77,7 +77,7 @@ public class MultiblockWorldSavedData extends SavedData {
         for (BoundingBox area : noMobSpawnAreas.values()) {
             if (area.isInside(pos)) return false;
         }
-        
+
         return true;
     }
 
