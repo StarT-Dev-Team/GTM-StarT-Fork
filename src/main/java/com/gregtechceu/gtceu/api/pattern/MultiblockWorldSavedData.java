@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
@@ -31,10 +32,15 @@ public class MultiblockWorldSavedData extends SavedData {
      * Chunk pos mapping.
      */
     public final Map<ChunkPos, Set<MultiblockState>> chunkPosMapping;
+    /**
+     * Multiblock areas to not spawn mobs
+     */
+    private final Map<BlockPos, BoundingBox> noMobSpawnAreas;
 
     private MultiblockWorldSavedData() {
         this.mapping = new Object2ObjectOpenHashMap<>();
         this.chunkPosMapping = new HashMap<>();
+        this.noMobSpawnAreas = new Object2ObjectOpenHashMap<>();
     }
 
     private MultiblockWorldSavedData(CompoundTag tag) {
@@ -57,6 +63,22 @@ public class MultiblockWorldSavedData extends SavedData {
         for (Set<MultiblockState> set : chunkPosMapping.values()) {
             set.remove(state);
         }
+    }
+
+    public void addNoMobSpawnArea(BlockPos controllerPos, BoundingBox area) {
+        noMobSpawnAreas.put(controllerPos, area);
+    }
+
+    public void removeNoMobSpawnArea(BlockPos controllerPos) {
+        noMobSpawnAreas.remove(controllerPos);
+    }
+
+    public boolean isMobSpawningAllowed(BlockPos pos) {
+        for (BoundingBox area : noMobSpawnAreas.values()) {
+            if (area.isInside(pos)) return false;
+        }
+
+        return true;
     }
 
     @NotNull

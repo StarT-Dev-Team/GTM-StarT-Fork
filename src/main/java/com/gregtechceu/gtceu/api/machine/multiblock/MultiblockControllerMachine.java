@@ -28,6 +28,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 
 import lombok.Getter;
@@ -96,7 +97,9 @@ public class MultiblockControllerMachine extends MetaMachine implements IMultiCo
     public void onUnload() {
         super.onUnload();
         if (getLevel() instanceof ServerLevel serverLevel) {
-            MultiblockWorldSavedData.getOrCreate(serverLevel).removeAsyncLogic(this);
+            var mwsd = MultiblockWorldSavedData.getOrCreate(serverLevel);
+            mwsd.removeAsyncLogic(this);
+            mwsd.removeNoMobSpawnArea(getPos());
         }
     }
 
@@ -202,6 +205,10 @@ public class MultiblockControllerMachine extends MetaMachine implements IMultiCo
             part.addedToController(this);
         }
         updatePartPositions();
+        if (!getDefinition().isAllowMobSpawning() && getLevel() instanceof ServerLevel serverLevel) {
+            BoundingBox area = BoundingBox.encapsulatingPositions(getMultiblockState().getCache()).orElseThrow();
+            MultiblockWorldSavedData.getOrCreate(serverLevel).addNoMobSpawnArea(getPos(), area);
+        }
         multiblockTraits.forEach(MultiblockMachineTrait::onMultiblockStructureFormed);
     }
 
@@ -219,6 +226,9 @@ public class MultiblockControllerMachine extends MetaMachine implements IMultiCo
         parallelHatch = null;
         parts.clear();
         updatePartPositions();
+        if (getLevel() instanceof ServerLevel serverLevel) {
+            MultiblockWorldSavedData.getOrCreate(serverLevel).removeNoMobSpawnArea(getPos());
+        }
         multiblockTraits.forEach(MultiblockMachineTrait::onMultiblockStructureInvalid);
     }
 
