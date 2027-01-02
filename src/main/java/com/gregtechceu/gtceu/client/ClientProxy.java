@@ -151,6 +151,10 @@ public class ClientProxy extends CommonProxy {
         DynamicRenderManager.register(GTCEu.id("growing_plant"), GrowingPlantRender.TYPE);
 
         DynamicRenderManager.register(GTCEu.id("central_monitor"), CentralMonitorRender.TYPE);
+
+        if (GTCEu.Mods.isCreateLoaded()) {
+            DynamicRenderManager.register(GTCEu.id("split_shaft"), SplitShaftRender.TYPE);
+        }
     }
 
     @SubscribeEvent

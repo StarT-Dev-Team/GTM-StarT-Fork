@@ -205,9 +205,10 @@ public class GTRecipe implements net.minecraft.world.item.crafting.Recipe<Contai
     public GTRecipe getEUCWUOnlyTickRecipe() {
         if (euCWUOnlyTickRecipe == null) {
             var copied = copy();
-            copied.tickInputs.keySet().removeIf(cap -> cap != EURecipeCapability.CAP && cap != CWURecipeCapability.CAP);
-            copied.tickOutputs.keySet()
-                    .removeIf(cap -> cap != EURecipeCapability.CAP && cap != CWURecipeCapability.CAP);
+            copied.tickInputs.keySet().removeIf(cap -> cap != EURecipeCapability.CAP &&
+                    cap != CWURecipeCapability.CAP && cap != StressRecipeCapability.CAP);
+            copied.tickOutputs.keySet().removeIf(cap -> cap != EURecipeCapability.CAP &&
+                    cap != CWURecipeCapability.CAP && cap != StressRecipeCapability.CAP);
             euCWUOnlyTickRecipe = copied;
         }
         return euCWUOnlyTickRecipe;

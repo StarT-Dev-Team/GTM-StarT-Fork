@@ -371,37 +371,46 @@ public class SimpleTieredMachine extends WorkableTieredMachine
         return toggle;
     }
 
+    public static BiFunction<ResourceLocation, GTRecipeType, EditableMachineUI> EDITABLE_UI_CREATOR = createEditableUICreator(
+            true);
+
     @SuppressWarnings("UnstableApiUsage")
-    public static BiFunction<ResourceLocation, GTRecipeType, EditableMachineUI> EDITABLE_UI_CREATOR = Util
-            .memoize((path, recipeType) -> new EditableMachineUI("simple", path, () -> {
-                var template = recipeType.getRecipeUI().createEditableUITemplate(false, false).createDefault();
+    protected static BiFunction<ResourceLocation, GTRecipeType, EditableMachineUI> createEditableUICreator(boolean hasCharger) {
+        return Util.memoize((path, recipeType) -> new EditableMachineUI("simple", path, () -> {
+            var template = recipeType.getRecipeUI().createEditableUITemplate(false, false).createDefault();
+            var group = new UIElement();
+            group.layout(l -> l.minHeight(78).alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER));
+            group.addChild(template);
+            if (hasCharger) {
                 var batterySlot = createBatterySlot().createDefault();
                 batterySlot.layout(l -> l.positionType(TaffyPosition.ABSOLUTE).bottom(0).leftPercent(50)
                         .marginLeft(-9));
-                var group = new UIElement();
-                group.layout(l -> l.minHeight(78).alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER));
-                group.addChildren(template, batterySlot);
-                return group;
-            }, (template, machine) -> {
-                if (machine instanceof SimpleTieredMachine tieredMachine) {
-                    var storages = Tables.newCustomTable(new EnumMap<>(IO.class),
-                            LinkedHashMap<RecipeCapability<?>, Object>::new);
-                    storages.put(IO.IN, ItemRecipeCapability.CAP, tieredMachine.importItems.storage);
-                    storages.put(IO.OUT, ItemRecipeCapability.CAP, tieredMachine.exportItems.storage);
-                    storages.put(IO.IN, FluidRecipeCapability.CAP, tieredMachine.importFluids);
-                    storages.put(IO.OUT, FluidRecipeCapability.CAP, tieredMachine.exportFluids);
-                    storages.put(IO.IN, CWURecipeCapability.CAP, tieredMachine.importComputation);
-                    storages.put(IO.OUT, CWURecipeCapability.CAP, tieredMachine.exportComputation);
+                group.addChild(batterySlot);
+            }
+            return group;
+        }, (template, machine) -> {
+            if (machine instanceof SimpleTieredMachine tieredMachine) {
+                var storages = Tables.newCustomTable(new EnumMap<>(IO.class),
+                        LinkedHashMap<RecipeCapability<?>, Object>::new);
+                storages.put(IO.IN, ItemRecipeCapability.CAP, tieredMachine.importItems.storage);
+                storages.put(IO.OUT, ItemRecipeCapability.CAP, tieredMachine.exportItems.storage);
+                storages.put(IO.IN, FluidRecipeCapability.CAP, tieredMachine.importFluids);
+                storages.put(IO.OUT, FluidRecipeCapability.CAP, tieredMachine.exportFluids);
+                storages.put(IO.IN, CWURecipeCapability.CAP, tieredMachine.importComputation);
+                storages.put(IO.OUT, CWURecipeCapability.CAP, tieredMachine.exportComputation);
 
-                    tieredMachine.getRecipeType().getRecipeUI().createEditableUITemplate(false, false).setupUI(template,
-                            new GTRecipeTypeUI.RecipeHolder(tieredMachine.recipeLogic::getProgressPercent,
-                                    storages,
-                                    new CompoundTag(),
-                                    Collections.emptyList(),
-                                    false, false));
+                tieredMachine.getRecipeType().getRecipeUI().createEditableUITemplate(false, false).setupUI(template,
+                        new GTRecipeTypeUI.RecipeHolder(tieredMachine.recipeLogic::getProgressPercent,
+                                storages,
+                                new CompoundTag(),
+                                Collections.emptyList(),
+                                false, false));
+                if (hasCharger) {
                     createBatterySlot().setupUI(template, tieredMachine);
                 }
-            }));
+            }
+        }));
+    }
 
     /**
      * Create a battery slot widget.

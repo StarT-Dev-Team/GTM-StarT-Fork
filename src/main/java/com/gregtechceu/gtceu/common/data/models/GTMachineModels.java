@@ -13,6 +13,7 @@ import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
 import com.gregtechceu.gtceu.client.model.machine.overlays.EnergyIOOverlay;
 import com.gregtechceu.gtceu.client.model.machine.overlays.HPCAOverlay;
 import com.gregtechceu.gtceu.client.model.machine.overlays.WorkableOverlays;
+import com.gregtechceu.gtceu.client.renderer.machine.DynamicRenderHelper;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.machine.electric.ChargerMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.DiodePartMachine;
@@ -292,6 +293,30 @@ public class GTMachineModels {
             builder.addTextureOverride("bottom", texturePath.withSuffix("bottom"));
             builder.addTextureOverride("top", texturePath.withSuffix("top"));
             builder.addTextureOverride("side", texturePath.withSuffix("side"));
+        };
+    }
+
+        public static MachineBuilder.ModelInitializer createSplitShaftTieredHullMachineModel(ResourceLocation parentModel) {
+        return createTieredHullMachineModel(parentModel)
+                .andThen(b -> {
+                    b.addReplaceableTextures("bottom", "top", "side");
+                    b.addDynamicRenderer(DynamicRenderHelper::createSplitShaftRender);
+                });
+    }
+
+    public static MachineBuilder.ModelInitializer createKineticWorkableTieredHullMachineModel(ResourceLocation overlayDir) {
+        return (ctx, prov, builder) -> {
+            WorkableOverlays overlays = WorkableOverlays.get(overlayDir, prov.getExistingFileHelper());
+
+            builder.forAllStates(state -> {
+                RecipeLogic.Status status = state.getValue(RECIPE_LOGIC_STATUS);
+
+                BlockModelBuilder model = prov.models().nested()
+                        .parent(prov.models().getExistingFile(GTCEu.id("block/machine/kinetic_electric_machine")));
+                tieredHullTextures(model, builder.getOwner().getTier());
+                return addWorkableOverlays(overlays, status, model);
+            });
+            builder.addDynamicRenderer(DynamicRenderHelper::createSplitShaftRender);
         };
     }
 

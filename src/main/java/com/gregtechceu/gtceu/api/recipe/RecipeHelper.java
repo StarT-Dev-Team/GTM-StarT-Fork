@@ -57,7 +57,29 @@ public class RecipeHelper {
         long EUt = stack.voltage();
         var parallels = recipe.parallelsByType.getOrDefault(GTParallelTypes.HATCH, 0);
         if (parallels > 1) EUt /= parallels;
+
+        if (EUt == 0) {
+            float stress = getInputStress(recipe);
+            if (stress > 0) {
+                if (parallels > 1) stress /= parallels;
+                return GTUtil.getTierByStress(stress);
+            }
+        }
+
         return GTUtil.getTierByVoltage(EUt);
+    }
+
+    public static float getInputStress(GTRecipe recipe) {
+        float stress = 0f;
+        for (Content content : recipe.getTickInputContents(StressRecipeCapability.CAP)) {
+            stress += StressRecipeCapability.CAP.of(content.content);
+        }
+
+        for (Content content : recipe.getInputContents(StressRecipeCapability.CAP)) {
+            stress += StressRecipeCapability.CAP.of(content.content);
+        }
+
+        return stress;
     }
 
     public static int getPreOCRecipeEuTier(GTRecipe recipe) {

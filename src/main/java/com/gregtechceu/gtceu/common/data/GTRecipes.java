@@ -93,6 +93,11 @@ public class GTRecipes {
         // GCYM
         GCYMRecipes.init(consumer);
 
+        // Kinetic Machines
+        if (GTCEu.Mods.isCreateLoaded()) {
+            CreateRecipeLoader.init(consumer);
+        }
+
         // Config-dependent recipes
         RecipeAddition.init(consumer);
 

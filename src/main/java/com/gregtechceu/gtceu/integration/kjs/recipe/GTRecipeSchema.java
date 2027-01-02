@@ -977,6 +977,22 @@ public interface GTRecipeSchema {
             return inputFluidsRanged(input, buildWeights(weights));
         }
 
+        public GTRecipeJS inputStress(float stress) {
+            var lastPerTick = perTick;
+            perTick = true;
+            input(StressRecipeCapability.CAP, stress);
+            perTick = lastPerTick;
+            return this;
+        }
+
+        public GTRecipeJS outputStress(float stress) {
+            var lastPerTick = perTick;
+            perTick = true;
+            output(StressRecipeCapability.CAP, stress);
+            perTick = lastPerTick;
+            return this;
+        }
+
         //////////////////////////////////////
         // ********** VALIDATION ***********//
         //////////////////////////////////////
@@ -1198,6 +1214,14 @@ public interface GTRecipeSchema {
 
         public GTRecipeJS posY(int min, int max) {
             return posY(min, max, false);
+        }
+
+        public GTRecipeJS rpm(float rpm, boolean reverse) {
+            return addCondition(new RPMCondition(rpm).setReverse(reverse));
+        }
+
+        public GTRecipeJS rpm(float rpm) {
+            return rpm(rpm, false);
         }
 
         public GTRecipeJS environmentalHazard(MedicalCondition condition, boolean reverse) {

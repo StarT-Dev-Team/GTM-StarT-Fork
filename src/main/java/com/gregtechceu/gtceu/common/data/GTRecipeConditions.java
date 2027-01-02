@@ -38,8 +38,12 @@ public final class GTRecipeConditions {
     public static RecipeConditionType<FTBQuestCondition> FTB_QUEST;
     public static RecipeConditionType<GameStageCondition> GAMESTAGE;
     public static RecipeConditionType<HeraclesQuestCondition> HERACLES_QUEST;
+    public static RecipeConditionType<RPMCondition> RPM;
 
     public static void init() {
+        if (GTCEu.Mods.isCreateLoaded()) {
+            RPM = register("rpm", RPMCondition::new, RPMCondition.CODEC);
+        }
         if (GTCEu.Mods.isFTBQuestsLoaded()) {
             FTB_QUEST = register("ftb_quest", FTBQuestCondition::new, FTBQuestCondition.CODEC);
         }

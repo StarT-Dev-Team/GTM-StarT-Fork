@@ -57,6 +57,7 @@ import com.gregtechceu.gtceu.client.renderer.machine.DynamicRenderHelper;
 import com.gregtechceu.gtceu.common.cosmetics.GTCapes;
 import com.gregtechceu.gtceu.common.data.*;
 import com.gregtechceu.gtceu.common.data.machines.GCYMMachines;
+import com.gregtechceu.gtceu.common.data.machines.GTCreateMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTMachineUtils;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.data.models.GTMachineModels;
@@ -127,7 +128,6 @@ import it.unimi.dsi.fastutil.chars.Char2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 
 import java.util.*;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 import static dev.latvian.mods.kubejs.recipe.schema.minecraft.ShapedRecipeSchema.KEY;
@@ -185,6 +185,12 @@ public class GregTechKubeJSPlugin extends KubeJSPlugin {
         GTRegistryInfo.MACHINE.addType("primitive", MultiblockMachineBuilder.class,
                 (id) -> KJSWrappingMultiblockBuilder.createKJSMulti(id, PrimitiveFancyUIWorkableMachine::new),
                 false);
+
+        if (GTCEu.Mods.isCreateLoaded()) {
+            GTRegistryInfo.MACHINE.addType("kinetic", KJSWrappingKineticMachineBuilder.class,
+                    (id) -> new KJSWrappingKineticMachineBuilder(id, new KJSKineticMachineBuilder(id)),
+                    false);
+        }
 
         GTRegistryInfo.WORLD_GEN_LAYER.addType("basic", WorldGenLayerBuilder.class, WorldGenLayerBuilder::new, true);
 
@@ -283,6 +289,8 @@ public class GregTechKubeJSPlugin extends KubeJSPlugin {
         event.register("gtFluidOut", GTRecipeComponents.FLUID_OUT);
         event.register("gtEuIn", GTRecipeComponents.EU_IN);
         event.register("gtEuOut", GTRecipeComponents.EU_OUT);
+        event.register("gtSuIn", GTRecipeComponents.SU_IN);
+        event.register("gtSuOut", GTRecipeComponents.SU_OUT);
         event.register("gtCwuIn", GTRecipeComponents.CWU_IN);
         event.register("gtCwuOut", GTRecipeComponents.CWU_OUT);
 
@@ -331,6 +339,9 @@ public class GregTechKubeJSPlugin extends KubeJSPlugin {
         event.add("GTMultiMachines", GTMultiMachines.class);
         event.add("GTMachineUtils", GTMachineUtils.class);
         event.add("GCYMMachines", GCYMMachines.class);
+        if (GTCEu.Mods.isCreateLoaded()) {
+            event.add("GTCreateMachines", GTCreateMachines.class);
+        }
         // Multiblock related
         event.add("RotationState", RotationState.class);
         event.add("FactoryBlockPattern", FactoryBlockPattern.class);

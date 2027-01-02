@@ -72,5 +72,18 @@ public class ModifierLang {
                 "    §fMK1 §7= §dLuV",
                 "    §fMK2 §7= §cZPM",
                 "    §fMK3 §7= §3UV");
+
+        provider.add("gtceu.modifier.kinetic_standard.name", "%sKinetic Processing:");
+        multiLang(provider, "gtceu.modifier.kinetic_standard.description",
+                "  §7Shaft RPM linearly scales processing speed up to §f256 RPM§7.",
+                "  §7Excess torque (SU/RPM) from higher tiers or multiple boxes scales batch parallels.");
+
+        provider.add("gtceu.modifier.kinetic_rpm_speed.name", "%sKinetic Speed:");
+        provider.add("gtceu.modifier.kinetic_rpm_speed.description",
+                "  §7Shaft RPM linearly scales processing speed up to §f256 RPM§7.");
+
+        provider.add("gtceu.modifier.kinetic_su_parallel.name", "%sKinetic Batching:");
+        provider.add("gtceu.modifier.kinetic_su_parallel.description",
+                "  §7Excess torque (SU/RPM) scales recipe batch parallels.");
     }
 }
