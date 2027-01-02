@@ -385,6 +385,7 @@ public final class ToolRecipeHandler {
 
     private static void processArmor(@NotNull Consumer<FinishedRecipe> provider, @NotNull Material material) {
         if (material.hasFlag(GENERATE_PLATE)) {
+            MaterialEntry plate = new MaterialEntry(TagPrefix.plate, material);
             addArmorRecipe(provider, material, ArmorItem.Type.HELMET,
                     "PPP", "PhP",
                     'P', plate);
