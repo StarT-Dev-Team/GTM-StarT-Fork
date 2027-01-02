@@ -73,6 +73,8 @@ public class MultiblockMachineBuilder extends MachineBuilder<MultiblockMachineDe
      */
     @Setter
     private boolean allowFlip = true;
+    @Setter
+    private boolean allowMobSpawning = true;
     private final List<Supplier<ItemStack[]>> recoveryItems = new ArrayList<>();
     @Setter
     private Function<MultiblockControllerMachine, Comparator<IMultiPart>> partSorter = (c) -> (a, b) -> 0;
@@ -544,6 +546,7 @@ public class MultiblockMachineBuilder extends MachineBuilder<MultiblockMachineDe
         definition.setShapes(() -> shapeInfos.stream().map(factory -> factory.apply(definition))
                 .flatMap(Collection::stream).toList());
         definition.setAllowFlip(allowFlip);
+        definition.setAllowMobSpawning(allowMobSpawning);
         if (!recoveryItems.isEmpty()) {
             definition.setRecoveryItems(
                     () -> recoveryItems.stream().map(Supplier::get).flatMap(Arrays::stream).toArray(ItemStack[]::new));
